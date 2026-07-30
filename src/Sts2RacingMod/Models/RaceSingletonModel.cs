@@ -19,7 +19,7 @@ public class RaceSingletonModel : HookedSingletonModel {
     }
 
     public override ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex) {
-        if (!CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).MassAuditionMode || runState.Players.Any(player => player.Relics.Any(r => r is GoldenCompass))) {
+        if (!CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).MassAuditionMode || runState.Players.Any(player => player.Relics.Any(r => r is GoldenCompass)) && actIndex == 1) {
             return map;
         }
         int seed = (int) runState.Rng.Seed;
