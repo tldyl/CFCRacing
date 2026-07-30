@@ -61,10 +61,10 @@ public class UncertainFutureActMap : ActMap {
             return true;
         }
         if (mapPointType == MapPointType.Shop) {
-            return currentIndex >= 2;
+            return currentIndex >= 2 && parent.PointType != mapPointType;
         }
         if (mapPointType is MapPointType.Elite or MapPointType.RestSite) {
-            return currentIndex >= 4;
+            return currentIndex >= 4 && parent.PointType != mapPointType;
         }
         return parent.PointType != mapPointType;
     }

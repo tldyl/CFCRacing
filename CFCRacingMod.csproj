@@ -93,8 +93,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Sts2RacingMod\images\" />
-    <Folder Include="Sts2RacingMod\scenes\" />
+    <Folder Include="CFCRacingMod\images\" />
+    <Folder Include="CFCRacingMod\scenes\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="CFCRacingMod\localization\zhs\relics.json" />
   </ItemGroup>
   
   <Target Name="CopyToModsFolderOnBuild" AfterTargets="AfterBuild">

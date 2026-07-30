@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnt04p8l6j020"
-path="res://.godot/imported/nonCombatSLChecker.png-4aec62cb435b57825da007d662776f22.ctex"
+uid="uid://dp5y143bh3yn2"
+path="res://.godot/imported/combatSLChecker.png-2b7d9b05202a99c65da4d58823698928.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sts2RacingMod/images/nonCombatSLChecker.png"
-dest_files=["res://.godot/imported/nonCombatSLChecker.png-4aec62cb435b57825da007d662776f22.ctex"]
+source_file="res://CFCRacingMod/images/combatSLChecker.png"
+dest_files=["res://.godot/imported/combatSLChecker.png-2b7d9b05202a99c65da4d58823698928.ctex"]
 
 [params]
 

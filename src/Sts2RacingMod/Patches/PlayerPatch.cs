@@ -23,10 +23,10 @@ public class PlayerPatch {
                 container.AddThemeConstantOverride("v_separation", 0);
                 __result.GetNode("GlobalUi").AddChildSafely(container);
 
-                PackedScene slIconsScene = PreloadManager.Cache.GetScene("res://Sts2RacingMod/scenes/sl_icons.tscn");
-                NSLIcon combatSlIcon = getIcon(slIconsScene, "res://Sts2RacingMod/images/combatSLChecker.png", "CombatSLIcon");
+                PackedScene slIconsScene = PreloadManager.Cache.GetScene("res://CFCRacingMod/scenes/sl_icons.tscn");
+                NSLIcon combatSlIcon = getIcon(slIconsScene, "res://CFCRacingMod/images/combatSLChecker.png", "CombatSLIcon");
                 combatSlIcon.isCombatSl = true;
-                NSLIcon nonCombatIcon = getIcon(slIconsScene, "res://Sts2RacingMod/images/nonCombatSLChecker.png", "NonCombatSLIcon");
+                NSLIcon nonCombatIcon = getIcon(slIconsScene, "res://CFCRacingMod/images/nonCombatSLChecker.png", "NonCombatSLIcon");
                 
                 container.AddChildSafely(combatSlIcon);
                 container.AddChildSafely(nonCombatIcon);

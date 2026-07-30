@@ -49,14 +49,6 @@ public class RaceSingletonModel : HookedSingletonModel {
                         save.act3BossSlain = true;
                     });
                 }
-            } else {
-                CFCRacingMod.SLSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => {
-                    save.restCombatSL = 1;
-                    save.restEventSL = 1;
-                });
-                CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
-                NRun.Instance.GetNode<NSLIcon>("GlobalUi/SlIconsContainer/CombatSLIcon").model.InvokeCounterChanged();
-                NRun.Instance.GetNode<NSLIcon>("GlobalUi/SlIconsContainer/NonCombatSLIcon").model.InvokeCounterChanged();
             }
         }
         
