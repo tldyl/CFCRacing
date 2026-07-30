@@ -1,0 +1,16 @@
+{
+  "id": "Sts2RacingMod",
+  "name": "竞速比赛专用mod",
+  "author": "Temple9",
+  "description": "",
+  "version": "1.0.0",
+  "has_pck": true,
+  "has_dll": true,
+  "dependencies": [
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.4.51"
+    }
+  ],
+  "affectsGameplay": true
+}
