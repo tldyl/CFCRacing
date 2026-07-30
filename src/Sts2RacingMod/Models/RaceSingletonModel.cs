@@ -1,11 +1,10 @@
 using Godot;
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2RacingMod.Sts2RacingMod.Maps;
-using Sts2RacingMod.Sts2RacingMod.Nodes;
 using Sts2RacingMod.Sts2RacingMod.Patches;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -20,7 +19,7 @@ public class RaceSingletonModel : HookedSingletonModel {
     }
 
     public override ActMap ModifyGeneratedMap(IRunState runState, ActMap map, int actIndex) {
-        if (!CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).MassAuditionMode) {
+        if (!CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).MassAuditionMode || runState.Players.Any(player => player.Relics.Any(r => r is GoldenCompass))) {
             return map;
         }
         int seed = (int) runState.Rng.Seed;
