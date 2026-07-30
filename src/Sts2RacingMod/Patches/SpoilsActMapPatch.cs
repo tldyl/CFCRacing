@@ -82,8 +82,11 @@ public class SpoilsActMapPatch {
             if (mapPointType == MapPointType.Shop) {
                 return currentIndex >= 2 && parent.PointType != mapPointType;
             }
-            if (mapPointType is MapPointType.Elite or MapPointType.RestSite) {
+            if (mapPointType is MapPointType.Elite) {
                 return currentIndex >= 4 && parent.PointType != mapPointType;
+            }
+            if (mapPointType is MapPointType.RestSite) {
+                return currentIndex is >= 4 and < 14 && parent.PointType != mapPointType;
             }
             return parent.PointType != mapPointType;
         }
