@@ -16,7 +16,7 @@ public class UncertainFutureActMap : ActMap {
         MapPointType.Monster,
         MapPointType.RestSite,
         MapPointType.Unknown,
-        MapPointType.Monster,
+        MapPointType.RestSite,
         MapPointType.Monster,
         MapPointType.Unknown,
         MapPointType.Unknown,
@@ -24,7 +24,9 @@ public class UncertainFutureActMap : ActMap {
         MapPointType.Elite,
         MapPointType.RestSite,
         MapPointType.Elite,
-        MapPointType.Monster
+        MapPointType.Monster,
+        MapPointType.Shop,
+        MapPointType.Elite
     ];
     
     public UncertainFutureActMap(Rng mapRng) {

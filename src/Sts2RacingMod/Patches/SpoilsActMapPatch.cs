@@ -24,7 +24,7 @@ public class SpoilsActMapPatch {
                 MapPointType.Monster,
                 MapPointType.RestSite,
                 MapPointType.Unknown,
-                MapPointType.Monster,
+                MapPointType.RestSite,
                 MapPointType.Monster,
                 MapPointType.Unknown,
                 MapPointType.Unknown,
@@ -32,7 +32,9 @@ public class SpoilsActMapPatch {
                 MapPointType.Elite,
                 MapPointType.RestSite,
                 MapPointType.Elite,
-                MapPointType.Monster
+                MapPointType.Monster,
+                MapPointType.Shop,
+                MapPointType.Elite
             ];
             int seed = (int) runState.Rng.Seed;
             DefaultInterpolatedStringHandler interpolatedStringHandler = new DefaultInterpolatedStringHandler(8, 1);
