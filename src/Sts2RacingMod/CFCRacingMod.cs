@@ -1,0 +1,78 @@
+using Godot.Bridge;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Modding;
+using Sts2RacingMod.Sts2RacingMod.Saves;
+using STS2RitsuLib;
+using STS2RitsuLib.Data;
+using STS2RitsuLib.RunData;
+using STS2RitsuLib.Settings;
+using STS2RitsuLib.Utils.Persistence;
+
+namespace Sts2RacingMod.Sts2RacingMod;
+
+[ModInitializer(nameof(initialize))]
+public class CFCRacingMod {
+    public static RunSavedData<RaceRunSave> RunSave;
+    public static ModDataStore SLSave;
+    public static ModDataStore ConfigSave;
+    
+    public const string RunSaveKey = "RunSave";
+    public const string SLSaveKey = "SLSave";
+    public const string ConfigSaveKey = "ConfigSave";
+    
+    public static void initialize() {
+        Harmony harmony = new Harmony("CFCRacingMod");
+        harmony.PatchAll();
+
+        ScriptManagerBridge.LookupScriptsInAssembly(typeof(CFCRacingMod).Assembly);
+
+        using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
+            RunSavedDataStore store = RitsuLibFramework.GetRunSavedDataStore("CFCRacingMod");
+
+            RunSave = store.Register(
+                key: RunSaveKey,
+                defaultFactory: () => new RaceRunSave(),
+                options: new RunSavedDataOptions {
+                    WritePolicy = RunSavedDataWritePolicy.WhenSet,
+                    SyncLobbyOnChange = true // 允许在大厅修改时同步给队友
+                }
+            );
+            SLSave = RitsuLibFramework.GetDataStore("CFCRacingMod");
+            SLSave.Register(
+                key: SLSaveKey,
+                fileName: "race_mod_sl_save.json",
+                scope: SaveScope.Profile,
+                defaultFactory: () => new RaceSLSave(),
+                autoCreateIfMissing: true
+            );
+            ConfigSave = RitsuLibFramework.GetDataStore("CFCRacingMod");
+            ConfigSave.Register(
+                key: ConfigSaveKey,
+                fileName: "race_mod_config_save.json",
+                scope: SaveScope.Global,
+                defaultFactory: () => new RaceConfigSave(),
+                autoCreateIfMissing: true
+            );
+        }
+        RitsuLibFramework.RegisterModSettings("CFCRacingMod", page => {
+            page
+                .WithTitle(ModSettingsText.Literal("猫粮杯竞速比赛专用mod"))
+                .WithModDisplayName(ModSettingsText.Literal("猫粮杯竞速比赛专用mod"))
+                .AddSection("general", section => {
+                    section
+                        .WithTitle(ModSettingsText.Literal("通用"))
+                        .AddToggle(
+                            "mass_audition_mode",
+                            ModSettingsText.Literal("海选模式"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod",
+                                ConfigSaveKey,
+                                SaveScope.Global,
+                                s => s.MassAuditionMode,
+                                (s, value) => s.MassAuditionMode = value),
+                            ModSettingsText.Literal("如启用，地图上将只有一条道路。")
+                            );
+                });
+        });
+    }
+}

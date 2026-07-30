@@ -15,7 +15,7 @@ public class CardRarityOddsPatch {
     [HarmonyPatch(typeof(CardRarityOdds), nameof(CardRarityOdds.Roll))]
     public static class PatchRoll {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType type) {
-            RunSavedData<RaceRunSave> runSave = Sts2RacingMod.RunSave;
+            RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             float replacedValue = type switch {
                 CardRarityOddsType.RegularEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).monsterRarityOdds,
                 CardRarityOddsType.EliteEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).eliteRarityOdds,
@@ -27,7 +27,7 @@ public class CardRarityOddsPatch {
         }
 
         public static void Postfix(CardRarityOdds __instance, CardRarityOddsType type, CardRarity __result) {
-            RunSavedData<RaceRunSave> runSave = Sts2RacingMod.RunSave;
+            RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             runSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
                 if (__result == CardRarity.Rare) {
                     switch (type) {
@@ -76,13 +76,13 @@ public class CardRarityOddsPatch {
             cardRngIndex = 0;
             foreach (Player player in RunManager.Instance.DebugOnlyGetState().Players) {
                 Rng? rng;
-                uint seed = player.RunState.Rng.Seed;
+                ulong seed = player.RunState.Rng.Seed;
                 rng = __instance.RoomType switch {
-                    RoomType.Monster => new Rng(seed + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280)),
-                    RoomType.Elite => new Rng(seed + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 5281)),
-                    RoomType.Boss => new Rng(seed + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 5282)),
-                    RoomType.Shop => new Rng(seed + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 5283)),
-                    _ => new Rng(seed + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280))
+                    RoomType.Monster => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280)),
+                    RoomType.Elite => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 5281)),
+                    RoomType.Boss => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 5282)),
+                    RoomType.Shop => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 5283)),
+                    _ => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280))
                 };
                 Dictionary<PlayerRngType, Rng> _rngs = AccessTools.Field(typeof(PlayerRngSet), "_rngs").GetValue(player.PlayerRng) as Dictionary<PlayerRngType, Rng>;
                 _rngs[PlayerRngType.Rewards] = rng;
@@ -93,7 +93,7 @@ public class CardRarityOddsPatch {
     [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", typeof(CardRarityOddsType))]
     public static class PatchRollWithoutChangingFutureOdds1 {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType oddsType) {
-            RunSavedData<RaceRunSave> runSave = Sts2RacingMod.RunSave;
+            RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             float replacedValue = oddsType switch {
                 CardRarityOddsType.RegularEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).monsterRarityOdds,
                 CardRarityOddsType.EliteEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).eliteRarityOdds,
@@ -116,20 +116,19 @@ public class CardRarityOddsPatch {
             MegaRandom _random = (MegaRandom) AccessTools.Field(typeof(Rng), "_random").GetValue(_rng);
 
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            RunSavedData<RaceRunSave> runSave = Sts2RacingMod.RunSave;
+            RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             RaceRunSave raceRunSave = runSave.Get(runState);
             
-            uint seed = type switch {
-                CardRarityOddsType.RegularEncounter => runState.Rng.Seed + (uint) raceRunSave.monsterKilled * 8520,
-                CardRarityOddsType.EliteEncounter => runState.Rng.Seed + (uint) raceRunSave.eliteKilled * 8521,
-                CardRarityOddsType.BossEncounter => runState.Rng.Seed + (uint) raceRunSave.bossKilled * 8522,
-                CardRarityOddsType.Shop => runState.Rng.Seed + (uint) raceRunSave.shopEntered * 8523,
-                _ => runState.Rng.Seed + (uint) raceRunSave.monsterKilled * 8520
+            ulong seed = type switch {
+                CardRarityOddsType.RegularEncounter => runState.Rng.Seed + (ulong) raceRunSave.monsterKilled * 8520,
+                CardRarityOddsType.EliteEncounter => runState.Rng.Seed + (ulong) raceRunSave.eliteKilled * 8521,
+                CardRarityOddsType.BossEncounter => runState.Rng.Seed + (ulong) raceRunSave.bossKilled * 8522,
+                CardRarityOddsType.Shop => runState.Rng.Seed + (ulong) raceRunSave.shopEntered * 8523,
+                _ => runState.Rng.Seed + (ulong) raceRunSave.monsterKilled * 8520
             };
 
             if (seed > 0) {
-                AccessTools.PropertySetter(typeof(Rng), "Counter").Invoke(_rng, [0]);
-                AccessTools.Field(typeof(Rng), "<Seed>k__BackingField").SetValue(_rng, seed);
+                AccessTools.Field(typeof(Rng), "_counter").SetValue(_rng, 0);
                 _random.Reinitialise(seed);
             }
         }

@@ -1,6 +1,6 @@
 ﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sts2RacingMod", "Sts2RacingMod.csproj", "{232FA1BB-4AD5-4919-B43D-78BEF627ED13}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CFCRacingMod", "CFCRacingMod.csproj", "{232FA1BB-4AD5-4919-B43D-78BEF627ED13}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

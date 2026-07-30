@@ -10,6 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppOutputBase>$(MSBuildProjectDirectory)\</AppOutputBase>
     <PathMap>$(AppOutputBase)=.\</PathMap>
+    <RootNamespace>Sts2RacingMod</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
@@ -76,7 +77,7 @@
       <Private>false</Private>
     </Reference>
     <Reference Include="STS2-RitsuLib">
-      <HintPath>$(Sts2Path)/../../workshop/content/2868840/3747602295/lib/0.107.1/STS2-RitsuLib.dll</HintPath>
+      <HintPath>$(Sts2Path)/../../workshop/content/2868840/3747602295/lib/0.109.0/STS2-RitsuLib.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
@@ -86,7 +87,7 @@
     <None Include="images\**" />
     <None Include="project.godot" />
     <None Include=".gitignore" />
-    <None Include="Sts2RacingMod.json" />
+    <None Include="$(MSBuildProjectName).json" />
     <None Include="Publish/*" />
     <None Include="**/*.gd" />
   </ItemGroup>

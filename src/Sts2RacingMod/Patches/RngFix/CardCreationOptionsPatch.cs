@@ -10,8 +10,8 @@ public class CardCreationOptionsPatch {
     public static class PatchForNonCombatWithUniformOdds {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            uint seed = runState.Rng.Seed;
-            Rng rng = new Rng(seed + (uint) (Sts2RacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
+            ulong seed = runState.Rng.Seed;
+            Rng rng = new Rng(seed + (ulong) (CFCRacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
             __result.WithRngOverride(rng);
             CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
         }
@@ -21,8 +21,8 @@ public class CardCreationOptionsPatch {
     public static class PatchForNonCombatWithDefaultOdds {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            uint seed = runState.Rng.Seed;
-            Rng rng = new Rng(seed + (uint) (Sts2RacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
+            ulong seed = runState.Rng.Seed;
+            Rng rng = new Rng(seed + (ulong) (CFCRacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
             __result.WithRngOverride(rng);
             CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
         }

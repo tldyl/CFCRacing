@@ -11,17 +11,17 @@ public class CombatRoomPatch {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
             switch (__instance.RoomType) {
                 case RoomType.Monster:
-                    Sts2RacingMod.RunSave.Modify(runState, save => {
+                    CFCRacingMod.RunSave.Modify(runState, save => {
                         save.monsterKilled++;
                     });
                     break;
                 case RoomType.Elite:
-                    Sts2RacingMod.RunSave.Modify(runState, save => {
+                    CFCRacingMod.RunSave.Modify(runState, save => {
                         save.eliteKilled++;
                     });
                     break;
                 case RoomType.Boss:
-                    Sts2RacingMod.RunSave.Modify(runState, save => {
+                    CFCRacingMod.RunSave.Modify(runState, save => {
                         save.bossKilled++;
                     });
                     break;

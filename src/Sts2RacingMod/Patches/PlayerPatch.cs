@@ -32,10 +32,10 @@ public class PlayerPatch {
                 container.AddChildSafely(nonCombatIcon);
                 
                 combatSlIcon.ReassignModel(new SLIconModel(), () => {
-                    combatSlIcon.GetNode<Label>("Icon/Label").Text = Math.Max(Sts2RacingMod.SLSave.Get<RaceSLSave>(Sts2RacingMod.SLSaveKey).restCombatSL, 0).ToString();
+                    combatSlIcon.GetNode<Label>("Icon/Label").Text = Math.Max(CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey).restCombatSL, 0).ToString();
                 });
                 nonCombatIcon.ReassignModel(new SLIconModel(), () => {
-                    nonCombatIcon.GetNode<Label>("Icon/Label").Text = Math.Max(Sts2RacingMod.SLSave.Get<RaceSLSave>(Sts2RacingMod.SLSaveKey).restEventSL, 0).ToString();
+                    nonCombatIcon.GetNode<Label>("Icon/Label").Text = Math.Max(CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey).restEventSL, 0).ToString();
                 });
                 combatSlIcon.model.InvokeCounterChanged();
                 nonCombatIcon.model.InvokeCounterChanged();

@@ -8,7 +8,7 @@ public class MerchantRoomPatch {
     [HarmonyPatch(typeof(MerchantRoom), nameof(MerchantRoom.EnterInternal))]
     public static class PatchEnterInternal {
         public static void Prefix(MerchantRoom __instance, IRunState? runState, bool isRestoringRoomStackBase) {
-            Sts2RacingMod.RunSave.Modify((RunState)runState, save => {
+            CFCRacingMod.RunSave.Modify((RunState)runState, save => {
                 save.shopEntered++;
             });
         }

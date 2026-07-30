@@ -26,20 +26,20 @@ public class RewardsSetPatch {
                 }
                 Rng? rng;
                 Rng? rerollRng;
-                uint seed = player.RunState.Rng.Seed;
+                ulong seed = player.RunState.Rng.Seed;
                 rng = room.RoomType switch {
-                    RoomType.Monster => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
-                    RoomType.Elite => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
-                    RoomType.Boss => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
-                    RoomType.Shop => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
+                    RoomType.Monster => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
+                    RoomType.Elite => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
+                    RoomType.Boss => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
+                    RoomType.Shop => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
                     _ => null
                 };
                 seed += 1290;
                 rerollRng = room.RoomType switch {
-                    RoomType.Monster => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
-                    RoomType.Elite => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
-                    RoomType.Boss => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
-                    RoomType.Shop => new Rng(seed + rewardIndex + (uint)(Sts2RacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
+                    RoomType.Monster => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
+                    RoomType.Elite => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
+                    RoomType.Boss => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
+                    RoomType.Shop => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
                     _ => null
                 };
                 if (rng != null) {
@@ -66,17 +66,17 @@ public class RewardsSetPatch {
                 }
                 Rng? rng;
                 Rng? rerollRng;
-                uint seed = player.RunState.Rng.Seed;
-                RaceRunSave runSave = Sts2RacingMod.RunSave.Get((RunState) player.RunState);
+                ulong seed = player.RunState.Rng.Seed;
+                RaceRunSave runSave = CFCRacingMod.RunSave.Get((RunState) player.RunState);
                 if (player.RunState.CurrentRoom is EventRoom eventRoom) {
                     if (eventRoom.CanonicalEvent is AncientEventModel) {
-                        rng = new Rng(seed + rewardIndex + (uint)runSave.ancientVisited * 2585);
+                        rng = new Rng(seed + rewardIndex + (ulong)runSave.ancientVisited * 2585);
                         seed += 1290;
-                        rerollRng = new Rng(seed + rewardIndex + (uint)runSave.ancientVisited * 2585);
+                        rerollRng = new Rng(seed + rewardIndex + (ulong)runSave.ancientVisited * 2585);
                     } else {
-                        rng = new Rng(seed + rewardIndex + (uint)runSave.eventEntered * 2584);
+                        rng = new Rng(seed + rewardIndex + (ulong)runSave.eventEntered * 2584);
                         seed += 1290;
-                        rerollRng = new Rng(seed + rewardIndex + (uint)runSave.eventEntered * 2584);
+                        rerollRng = new Rng(seed + rewardIndex + (ulong)runSave.eventEntered * 2584);
                     }
                 } else {
                     PatchWithRewardsFromRoom.Postfix(__instance, player.RunState.CurrentRoom);

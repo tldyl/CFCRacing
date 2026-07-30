@@ -28,41 +28,41 @@ public class SLPatch {
     [HarmonyPatch(typeof(NPauseMenu), "OnSaveAndQuitButtonPressed")]
     public static class PatchOnSaveAndQuitButtonPressed {
         public static bool Prefix(NPauseMenu __instance, NButton _) {
-            ModDataStore slSave = Sts2RacingMod.SLSave;
+            ModDataStore slSave = CFCRacingMod.SLSave;
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            RaceSLSave raceSlSave = slSave.Get<RaceSLSave>(Sts2RacingMod.SLSaveKey);
+            RaceSLSave raceSlSave = slSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey);
             if (isScreenOn) {
                 if (raceSlSave.restEventSL > 0) {
-                    slSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => save.restEventSL--);
-                    slSave.Save(Sts2RacingMod.SLSaveKey);
+                    slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restEventSL--);
+                    slSave.Save(CFCRacingMod.SLSaveKey);
                     return true;
                 }
                 return false;
             }
             if (NRun.Instance.CombatRoom != null && NRun.Instance.EventRoom != null) {
                 if (raceSlSave.restEventSL > 0) {
-                    slSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => save.restEventSL--);
-                    slSave.Save(Sts2RacingMod.SLSaveKey);
+                    slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restEventSL--);
+                    slSave.Save(CFCRacingMod.SLSaveKey);
                     return true;
                 }
                 if (raceSlSave.restCombatSL > 0) {
-                    slSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => save.restCombatSL--);
-                    slSave.Save(Sts2RacingMod.SLSaveKey);
+                    slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restCombatSL--);
+                    slSave.Save(CFCRacingMod.SLSaveKey);
                     return true;
                 }
                 return false;
             }
             if (NRun.Instance.CombatRoom != null) {
                 if (raceSlSave.restCombatSL > 0) {
-                    slSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => save.restCombatSL--);
-                    slSave.Save(Sts2RacingMod.SLSaveKey);
+                    slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restCombatSL--);
+                    slSave.Save(CFCRacingMod.SLSaveKey);
                     return true;
                 }
                 return false;
             }
             if (raceSlSave.restEventSL > 0) {
-                slSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => save.restEventSL--);
-                slSave.Save(Sts2RacingMod.SLSaveKey);
+                slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restEventSL--);
+                slSave.Save(CFCRacingMod.SLSaveKey);
                 return true;
             }
             return false;

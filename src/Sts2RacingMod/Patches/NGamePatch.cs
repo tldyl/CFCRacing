@@ -9,11 +9,11 @@ public class NGamePatch {
     [HarmonyPatch(typeof(NGame), "StartRun")]
     public static class PatchStartRun {
         public static void Prefix(NGame __instance, RunState runState) {
-            Sts2RacingMod.SLSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => {
+            CFCRacingMod.SLSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => {
                 save.restCombatSL = 1;
                 save.restEventSL = 1;
             });
-            Sts2RacingMod.SLSave.Save(Sts2RacingMod.SLSaveKey);
+            CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
         }
     }
 }

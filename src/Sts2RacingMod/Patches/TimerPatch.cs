@@ -20,15 +20,15 @@ public class TimerPatch {
     [HarmonyPatch(typeof(RunManager), "InitializeNewRun")]
     public static class Patch0 {
         public static void Postfix() {
-            Sts2RacingMod.RunSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
+            CFCRacingMod.RunSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
                 save.lastEnterTime = 0.0f;
                 
                 save.act3BossSlain = false;
             });
-            Sts2RacingMod.SLSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => {
+            CFCRacingMod.SLSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => {
                 save.lastSavedDeltaTick = 0;
             });
-            Sts2RacingMod.SLSave.Save(Sts2RacingMod.SLSaveKey);
+            CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
             lastSavedUTicks = Time.GetTicksUsec();
             runTime = 0;
             isRunning = true;
@@ -38,7 +38,7 @@ public class TimerPatch {
     [HarmonyPatch(typeof(RunManager), "InitializeSavedRun")]
     public static class Patch1 {
         public static void Postfix() {
-            RaceSLSave slSave = Sts2RacingMod.SLSave.Get<RaceSLSave>(Sts2RacingMod.SLSaveKey);
+            RaceSLSave slSave = CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey);
             runTime = slSave.lastSavedDeltaTick / 1000000.0f;
             lastSavedUTicks = Time.GetTicksUsec();
             Log.Info("Load saved run. lastSavedUTicks=" + lastSavedUTicks);
@@ -50,7 +50,7 @@ public class TimerPatch {
     public static class Patch2 {
         public static void Postfix(NRun __instance, float delta) {
             if (isRunning) {
-                RaceSLSave slSave = Sts2RacingMod.SLSave.Get<RaceSLSave>(Sts2RacingMod.SLSaveKey);
+                RaceSLSave slSave = CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey);
                 runTime = (slSave.lastSavedDeltaTick + Time.GetTicksUsec() - lastSavedUTicks) / 1000000.0f;
             }
             NRunTimer timer = __instance.GlobalUi.TopBar.Timer;
@@ -66,15 +66,15 @@ public class TimerPatch {
     [HarmonyPatch(typeof(RunManager), "EnterMapPointInternal")]
     public static class Patch5 {
         public static void Prefix(RunManager __instance) {
-            Sts2RacingMod.RunSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
+            CFCRacingMod.RunSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
                 save.lastEnterTime = runTime;
                 Log.Info("EnterMapPointInternal. lastEnterTime=" + save.lastEnterTime);
             });
-            Sts2RacingMod.SLSave.Modify<RaceSLSave>(Sts2RacingMod.SLSaveKey, save => {
+            CFCRacingMod.SLSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => {
                 save.lastSavedDeltaTick += Time.GetTicksUsec() - lastSavedUTicks;
             });
             lastSavedUTicks = Time.GetTicksUsec();
-            Sts2RacingMod.SLSave.Save(Sts2RacingMod.SLSaveKey);
+            CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
         }
     }
 
@@ -92,7 +92,7 @@ public class TimerPatch {
             MegaRichTextLabel quote = (MegaRichTextLabel)field.GetValue(__instance);
             var field2 = AccessTools.Field(typeof(NTopBarFloorIcon), "_runState");
             IRunState state = (IRunState)field2.GetValue(NRun.Instance.GlobalUi.TopBar.FloorIcon);
-            quote.Text = "进入第 " + state.TotalFloor + " 层时间：" + Decode(Sts2RacingMod.RunSave.Get(RunManager.Instance.DebugOnlyGetState()).lastEnterTime);
+            quote.Text = "进入第 " + state.TotalFloor + " 层时间：" + Decode(CFCRacingMod.RunSave.Get(RunManager.Instance.DebugOnlyGetState()).lastEnterTime);
             isRunning = false;
         }
     }
