@@ -7,6 +7,7 @@ public class RaceRunSave {
     public int eventEntered {get; set;}
     public int ancientVisited {get; set;}
     public int shopEntered {get; set;}
+    public int randomPotionDropCall {get; set;}
     public int randomRelicDropped {get; set;}
     public float monsterRarityOdds {get; set;}
     public float eliteRarityOdds {get; set;}
