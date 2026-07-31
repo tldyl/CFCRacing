@@ -1,6 +1,6 @@
 {
   "STS2_RACING_MOD-COMBAT_SL.title": "怯战印记",
-  "STS2_RACING_MOD-COMBAT_SL.description": "当[gold]怯战印记[/gold]的计数为[blue]0[/blue]时，你无法在战斗内存/读档。\n在进入下一幕时重置计数。",
+  "STS2_RACING_MOD-COMBAT_SL.description": "当[gold]怯战印记[/gold]的计数为[blue]0[/blue]时，你无法在战斗内存/读档。",
   "STS2_RACING_MOD-EVENT_SL.title": "毁约印记",
-  "STS2_RACING_MOD-EVENT_SL.description": "当[gold]毁约印记[/gold]的计数为[blue]0[/blue]时，你无法在战斗外存/读档。\n在进入下一幕时重置计数。"
+  "STS2_RACING_MOD-EVENT_SL.description": "当[gold]毁约印记[/gold]的计数为[blue]0[/blue]时，你无法在战斗外存/读档。"
 }
