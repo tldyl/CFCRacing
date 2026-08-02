@@ -32,7 +32,7 @@ public class SpoilsActMapPatch {
                 MapPointType.Elite,
                 MapPointType.RestSite,
                 MapPointType.Elite,
-                MapPointType.Monster,
+                MapPointType.Unknown,
                 MapPointType.Shop,
                 MapPointType.Elite
             ];
