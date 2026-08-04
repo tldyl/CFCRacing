@@ -1,6 +1,10 @@
+using Godot;
 using Godot.Bridge;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Modding;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Saves;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using STS2RitsuLib;
 using STS2RitsuLib.Data;
@@ -71,7 +75,21 @@ public class CFCRacingMod {
                                 s => s.MassAuditionMode,
                                 (s, value) => s.MassAuditionMode = value),
                             ModSettingsText.Literal("如启用，地图上将只有一条道路。")
-                            );
+                            )
+                        .AddButton(
+                            "sync_confirm_and_end_turn_hotkey",
+                            ModSettingsText.Literal("同步快捷键"),
+                            ModSettingsText.Literal("同步快捷键"),
+                            host => {
+                                SaveManager.Instance.SettingsSave.KeyboardMapping[MegaInput.confirm] = SaveManager.Instance.SettingsSave.KeyboardMapping[MegaInput.endTurn];
+                                SaveManager.Instance.SaveSettings();
+                                NInputManager.Instance.EmitSignal(NInputManager.SignalName.InputRebound);
+                                Dictionary<StringName, Key> _mKbInputMap = (Dictionary<StringName, Key>) AccessTools.Field(typeof(NInputManager), "_mKbInputMap").GetValue(NInputManager.Instance);
+                                _mKbInputMap[MegaInput.confirm] = _mKbInputMap[MegaInput.endTurn];
+                            },
+                            ModSettingsButtonTone.Normal,
+                            ModSettingsText.Literal("点击后，确认选牌按钮的快捷键将设置为和结束回合按钮的快捷键相同。")
+                        );
                 });
         });
     }
