@@ -17,7 +17,7 @@ public class UncertainFutureActMap : ActMap {
         MapPointType.RestSite,
         MapPointType.Unknown,
         MapPointType.RestSite,
-        MapPointType.Monster,
+        MapPointType.Unknown,
         MapPointType.Unknown,
         MapPointType.Unknown,
         MapPointType.Shop,

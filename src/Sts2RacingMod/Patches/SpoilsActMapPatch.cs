@@ -25,7 +25,7 @@ public class SpoilsActMapPatch {
                 MapPointType.RestSite,
                 MapPointType.Unknown,
                 MapPointType.RestSite,
-                MapPointType.Monster,
+                MapPointType.Unknown,
                 MapPointType.Unknown,
                 MapPointType.Unknown,
                 MapPointType.Shop,
