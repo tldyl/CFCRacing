@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using STS2RitsuLib.Data;
@@ -39,7 +40,7 @@ public class SLPatch {
                 }
                 return false;
             }
-            if (NRun.Instance.CombatRoom != null && NRun.Instance.EventRoom != null) {
+            if (RunManager.Instance.DebugOnlyGetState().BaseRoom is EventRoom) {
                 if (raceSlSave.restEventSL > 0) {
                     slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restEventSL--);
                     slSave.Save(CFCRacingMod.SLSaveKey);
