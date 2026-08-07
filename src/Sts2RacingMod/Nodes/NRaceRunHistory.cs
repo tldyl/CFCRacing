@@ -167,20 +167,24 @@ public partial class NRaceRunHistory : Control {
         ulong avg1To2TimeMicroSeconds = 0;
         ulong avg2To3TimeMicroSeconds = 0;
         foreach (NRaceRunHistoryEntry entry in selectedEntries) {
-            avgGameLengthSeconds += entry.RunHistory.RunTime;
             totalTimeInCombatPlayerTurn += entry.RaceStatSave.inCombatTime;
             totalCardsPlayed += entry.RaceStatSave.cardsPlayed;
+            if (!entry.RunHistory.Win) {
+                continue;
+            }
+            avgGameLengthSeconds += entry.RunHistory.RunTime;
             avg1To2TimeMicroSeconds += entry.RaceStatSave.act1To2Time;
             avg2To3TimeMicroSeconds += entry.RaceStatSave.act2To3Time;
         }
-        avgGameLengthSeconds /= selectedEntries.Count;
-        avg1To2TimeMicroSeconds /= (ulong) selectedEntries.Count;
-        avg2To3TimeMicroSeconds /= (ulong) selectedEntries.Count;
+        int winRuns = selectedEntries.Count(entry => entry.RunHistory.Win);
+        avgGameLengthSeconds /= winRuns > 0 ? winRuns : 1;
+        avg1To2TimeMicroSeconds /= (ulong) (winRuns > 0 ? winRuns : 1);
+        avg2To3TimeMicroSeconds /= (ulong) (winRuns > 0 ? winRuns : 1);
 
-        avgGameLength.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = Mathf.Pow(0.9f, avgGameLengthSeconds / 900.0f);
+        avgGameLength.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avgGameLengthSeconds > 0 ? Mathf.Pow(0.9f, avgGameLengthSeconds / 900.0f) : 0.0f;
         cps.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = Mathf.Pow(0.9f, (totalTimeInCombatPlayerTurn / 1000000.0f / totalCardsPlayed) / 0.7f);
-        avg1To2Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = Mathf.Pow(0.9f, avg1To2TimeMicroSeconds / 180000000.0f);
-        avg2To3Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = Mathf.Pow(0.9f, avg2To3TimeMicroSeconds / 420000000.0f);
+        avg1To2Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avg1To2TimeMicroSeconds > 0 ? Mathf.Pow(0.9f, avg1To2TimeMicroSeconds / 180000000.0f) : 0.0f;
+        avg2To3Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avg2To3TimeMicroSeconds > 0 ? Mathf.Pow(0.9f, avg2To3TimeMicroSeconds / 420000000.0f) : 0.0f;
         winRate.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = (float) selectedEntries.Count(entry => entry.RunHistory.Win) / selectedEntries.Count;
 
         displayedData.Points = [
