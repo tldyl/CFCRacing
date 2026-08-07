@@ -41,6 +41,7 @@ public class TimerPatch {
             RaceSLSave slSave = CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey);
             runTime = slSave.lastSavedDeltaTick / 1000000.0f;
             lastSavedUTicks = Time.GetTicksUsec();
+            NGamePatch.PatchStartRun.outCombatTimestamp = lastSavedUTicks;
             Log.Info("Load saved run. lastSavedUTicks=" + lastSavedUTicks);
             isRunning = true;
         }

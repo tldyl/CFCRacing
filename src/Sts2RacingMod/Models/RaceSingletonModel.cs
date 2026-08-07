@@ -45,6 +45,16 @@ public class RaceSingletonModel : HookedSingletonModel {
     public override async Task AfterCombatVictory(CombatRoom room) {
         IRunState runState = room.CombatState.RunState;
         if (runState.CurrentMapPoint.PointType == MapPointType.Boss) {
+            RaceSLSave slSave = CFCRacingMod.SLSave.Get<RaceSLSave>(CFCRacingMod.SLSaveKey);
+            if (runState.CurrentActIndex == 0) {
+                CFCRacingMod.ConfigSave.Modify<RaceStatSave>(CFCRacingMod.CurrentStatRunSaveKey, save => {
+                    save.act1To2Time = slSave.lastSavedDeltaTick + Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
+                });
+            } else if (runState.CurrentActIndex == 1) {
+                CFCRacingMod.ConfigSave.Modify<RaceStatSave>(CFCRacingMod.CurrentStatRunSaveKey, save => {
+                    save.act2To3Time = slSave.lastSavedDeltaTick + Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
+                });
+            }
             if (runState.CurrentActIndex == 2) {
                 if (runState.AscensionLevel != 10) {
                     TimerPatch.isRunning = false;

@@ -2,11 +2,9 @@ using Godot;
 using Godot.Bridge;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.ControllerInput;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Saves;
-using Sts2RacingMod.Sts2RacingMod.Patches;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using STS2RitsuLib;
 using STS2RitsuLib.Data;
@@ -110,22 +108,6 @@ public class CFCRacingMod {
                             ModSettingsText.Literal("点击后，确认选牌按钮的快捷键将设置为和结束回合按钮的快捷键相同。")
                         );
                 });
-        });
-        RitsuLibFramework.SubscribeLifecycle<ActEnteredEvent>(evt => {
-            ConfigSave.Modify<RaceStatSave>(CurrentStatRunSaveKey, save => {
-                save.outCombatTime += Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
-                RaceSLSave slSave = SLSave.Get<RaceSLSave>(SLSaveKey);
-                switch (evt.CurrentActIndex) {
-                    case 1:
-                        save.act1To2Time = slSave.lastSavedDeltaTick + Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
-                        break;
-                    case 2:
-                        save.act2To3Time = slSave.lastSavedDeltaTick + Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
-                        break;
-                }
-            });
-            ConfigSave.Save(CurrentStatRunSaveKey);
-            NGamePatch.PatchStartRun.outCombatTimestamp = Time.GetTicksUsec();
         });
         RitsuLibFramework.SubscribeLifecycle<RunEndedEvent>(evt => {
             RaceStatSave currentRunStatSave = ConfigSave.Get<RaceStatSave>(CurrentStatRunSaveKey);
