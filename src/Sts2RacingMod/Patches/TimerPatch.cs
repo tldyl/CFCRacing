@@ -75,6 +75,11 @@ public class TimerPatch {
             });
             lastSavedUTicks = Time.GetTicksUsec();
             CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
+            CFCRacingMod.ConfigSave.Modify<RaceStatSave>(CFCRacingMod.CurrentStatRunSaveKey, save => {
+                save.outCombatTime += Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
+            });
+            CFCRacingMod.ConfigSave.Save(CFCRacingMod.CurrentStatRunSaveKey);
+            NGamePatch.PatchStartRun.outCombatTimestamp = Time.GetTicksUsec();
         }
     }
 

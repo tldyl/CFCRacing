@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3 uid="uid://de1d0bjdd61lh"]
+
+[ext_resource type="Texture2D" uid="uid://blesl6h2w1f2l" path="res://CFCRacingMod/images/hover_tip.png" id="1_n1yfk"]
+[ext_resource type="Script" uid="uid://bcdnbgm4not0h" path="res://src/Sts2RacingMod/Nodes/NRaceRunHistoryButton.cs" id="2_36sg0"]
+
+[node name="RaceRunHistoryButton" type="TextureButton"]
+anchors_preset = -1
+anchor_right = 0.16700001
+anchor_bottom = 0.089
+offset_right = -0.64001465
+offset_bottom = -0.12000275
+grow_horizontal = 2
+grow_vertical = 2
+texture_normal = ExtResource("1_n1yfk")
+texture_pressed = ExtResource("1_n1yfk")
+texture_hover = ExtResource("1_n1yfk")
+texture_disabled = ExtResource("1_n1yfk")
+texture_focused = ExtResource("1_n1yfk")
+script = ExtResource("2_36sg0")
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 31.0
+offset_right = 256.0
+offset_bottom = 65.0
+theme_override_colors/font_color = Color(1, 1, 0.84705883, 1)
+theme_override_font_sizes/font_size = 24
+text = "查看竞速统计数据"

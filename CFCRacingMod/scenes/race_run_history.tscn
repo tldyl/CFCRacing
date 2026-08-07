@@ -1,0 +1,404 @@
+[gd_scene load_steps=15 format=3 uid="uid://da8mypd321rjs"]
+
+[ext_resource type="Script" uid="uid://bptasrhcmncqm" path="res://src/Sts2RacingMod/Nodes/NRaceRunHistory.cs" id="1_3oxs3"]
+[ext_resource type="Texture2D" uid="uid://bjqb88w201t2h" path="res://CFCRacingMod/images/nine_patch.png" id="2_5uoof"]
+[ext_resource type="Texture2D" uid="uid://icicrarp40w2" path="res://CFCRacingMod/images/left_selector.png" id="3_wonmf"]
+[ext_resource type="Script" uid="uid://boxli7fkv2sin" path="res://src/Sts2RacingMod/Nodes/NRaceRunHistorySelectorDraggingArea.cs" id="3_wwmjj"]
+[ext_resource type="Script" uid="uid://tcrpnr8wkr7s" path="res://src/Sts2RacingMod/Nodes/NRaceRunHistorySelector.cs" id="4_wwmjj"]
+
+[sub_resource type="Gradient" id="Gradient_xmey1"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_3oxs3"]
+gradient = SubResource("Gradient_xmey1")
+
+[sub_resource type="Curve2D" id="Curve2D_5uoof"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 352, 352, 0, 0, 0, 0, 352, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_76ggs"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 352, 352, 0, 0, 0, 0, 686.77, 243.22)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_wonmf"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 352, 352, 0, 0, 0, 0, 558.9, 636.77)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_wwmjj"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 352, 352, 0, 0, 0, 0, 145.1, 636.77)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_w0xpg"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 352, 352, 0, 0, 0, 0, 17.23, 243.22)
+}
+point_count = 2
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w0xpg"]
+size = Vector2(32, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fyt8j"]
+size = Vector2(32, 48)
+
+[node name="RaceRunHistory" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_3oxs3")
+metadata/_edit_lock_ = true
+metadata/_edit_group_ = true
+
+[node name="Content" type="MarginContainer" parent="."]
+layout_mode = 0
+offset_top = 1080.0
+offset_right = 1920.0
+offset_bottom = 2160.0
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 64
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 64
+metadata/_edit_lock_ = true
+
+[node name="Bg" type="NinePatchRect" parent="Content"]
+layout_mode = 2
+texture = ExtResource("2_5uoof")
+patch_margin_left = 16
+patch_margin_top = 16
+patch_margin_right = 16
+patch_margin_bottom = 16
+
+[node name="RadarGraph" type="Control" parent="Content"]
+custom_minimum_size = Vector2(704, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="Group" type="Control" parent="Content/RadarGraph"]
+anchors_preset = 0
+offset_left = 30.0
+offset_top = 40.0
+offset_right = 734.0
+offset_bottom = 744.0
+
+[node name="Polygon2D" type="Polygon2D" parent="Content/RadarGraph/Group"]
+position = Vector2(352, 352)
+color = Color(0.3647059, 0.36862746, 0.39607844, 0.6431373)
+offset = Vector2(-352, -352)
+antialiased = true
+texture = SubResource("GradientTexture2D_3oxs3")
+polygon = PackedVector2Array(558.9, 636.77, 145.1, 636.77, 17.23, 243.22, 352, 0, 686.77, 243.22)
+
+[node name="Line2D" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(558.9, 636.77, 145.1, 636.77, 17.23, 243.22, 352, 0, 686.77, 243.22)
+closed = true
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+joint_mode = 2
+sharp_limit = 0.0
+round_precision = 32
+antialiased = true
+
+[node name="Guide1" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(352, 352, 352, 0)
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+
+[node name="Guide2" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(352, 352, 686.77, 243.22)
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+
+[node name="Guide3" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(352, 352, 558.9, 636.77)
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+
+[node name="Guide4" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(352, 352, 145.1, 636.77)
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+
+[node name="Guide5" type="Line2D" parent="Content/RadarGraph/Group"]
+points = PackedVector2Array(352, 352, 17.23, 243.22)
+width = 5.0
+default_color = Color(0.75686276, 0.25882354, 0.25490198, 1)
+
+[node name="DisplayedData" type="Line2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+points = PackedVector2Array(352, 280, 432, 328, 408, 432, 288, 448, 264, 320)
+closed = true
+width = 5.0
+default_color = Color(0.23921569, 0.6509804, 0.6627451, 1)
+joint_mode = 2
+sharp_limit = 0.0
+round_precision = 32
+antialiased = true
+
+[node name="AvgGameLength" type="Path2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+curve = SubResource("Curve2D_5uoof")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="Content/RadarGraph/Group/AvgGameLength"]
+position = Vector2(352, 352)
+rotation = -1.5707964
+
+[node name="Label" type="Label" parent="Content/RadarGraph/Group/AvgGameLength"]
+offset_left = 312.0
+offset_top = -32.0
+offset_right = 392.0
+pivot_offset = Vector2(40, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "场均时长"
+
+[node name="Label2" type="Label" parent="Content/RadarGraph/Group/AvgGameLength"]
+offset_left = 298.0
+offset_right = 403.0
+offset_bottom = 32.0
+pivot_offset = Vector2(52.5, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "29:59.999"
+horizontal_alignment = 1
+
+[node name="CPS" type="Path2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+curve = SubResource("Curve2D_76ggs")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="Content/RadarGraph/Group/CPS"]
+position = Vector2(352, 352)
+rotation = -0.3141772
+
+[node name="Label" type="Label" parent="Content/RadarGraph/Group/CPS"]
+offset_left = 646.77
+offset_top = 211.22
+offset_right = 726.77
+offset_bottom = 243.22
+pivot_offset = Vector2(40, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "秒均出牌"
+
+[node name="Label2" type="Label" parent="Content/RadarGraph/Group/CPS"]
+offset_left = 642.0
+offset_top = 240.0
+offset_right = 746.0
+offset_bottom = 272.0
+pivot_offset = Vector2(52.5, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "2.0张/s"
+horizontal_alignment = 1
+
+[node name="Avg1To2Time" type="Path2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+curve = SubResource("Curve2D_wonmf")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="Content/RadarGraph/Group/Avg1To2Time"]
+position = Vector2(352, 352)
+rotation = 0.9424721
+
+[node name="Label" type="Label" parent="Content/RadarGraph/Group/Avg1To2Time"]
+offset_left = 488.9
+offset_top = 648.77
+offset_right = 628.9
+offset_bottom = 680.77
+pivot_offset = Vector2(70, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "场均一进二时长"
+
+[node name="Label2" type="Label" parent="Content/RadarGraph/Group/Avg1To2Time"]
+offset_left = 488.9
+offset_top = 680.0
+offset_right = 628.9
+offset_bottom = 712.0
+pivot_offset = Vector2(70, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "3:30.999"
+horizontal_alignment = 1
+
+[node name="Avg2To3Time" type="Path2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+curve = SubResource("Curve2D_wwmjj")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="Content/RadarGraph/Group/Avg2To3Time"]
+position = Vector2(352, 352)
+rotation = 2.1991205
+
+[node name="Label" type="Label" parent="Content/RadarGraph/Group/Avg2To3Time"]
+offset_left = 75.1
+offset_top = 648.77
+offset_right = 215.10004
+offset_bottom = 680.77
+pivot_offset = Vector2(70, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "场均二进三时长"
+
+[node name="Label2" type="Label" parent="Content/RadarGraph/Group/Avg2To3Time"]
+offset_left = 75.1
+offset_top = 680.0
+offset_right = 215.10004
+offset_bottom = 712.0
+pivot_offset = Vector2(70, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "6:30.999"
+horizontal_alignment = 1
+
+[node name="WinRate" type="Path2D" parent="Content/RadarGraph/Group"]
+unique_name_in_owner = true
+curve = SubResource("Curve2D_w0xpg")
+
+[node name="PathFollow2D" type="PathFollow2D" parent="Content/RadarGraph/Group/WinRate"]
+position = Vector2(352, 352)
+rotation = -2.8274155
+
+[node name="Label" type="Label" parent="Content/RadarGraph/Group/WinRate"]
+offset_left = -3.6
+offset_top = 211.22
+offset_right = 37.629982
+offset_bottom = 243.22
+pivot_offset = Vector2(20.61, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "胜率"
+
+[node name="Label2" type="Label" parent="Content/RadarGraph/Group/WinRate"]
+offset_left = -14.000002
+offset_top = 240.00003
+offset_right = 50.0
+offset_bottom = 272.00003
+pivot_offset = Vector2(32, 16)
+mouse_filter = 0
+theme_override_colors/font_color = Color(1, 1, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.5254902, 0.38039216, 0.40392157, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 20
+text = "100%"
+horizontal_alignment = 1
+
+[node name="RunFilter" type="Control" parent="Content"]
+custom_minimum_size = Vector2(1036, 952)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="Content/RunFilter"]
+layout_mode = 0
+offset_left = 52.0
+offset_right = 244.0
+offset_bottom = 67.0
+theme_override_colors/font_color = Color(0.89411765, 0.8901961, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0.45490196, 0.34509805, 0.21960784, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 48
+text = "对局选择"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Content/RunFilter"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 80.0
+offset_right = 1032.0
+offset_bottom = 940.0
+
+[node name="Control" type="Control" parent="Content/RunFilter/ScrollContainer"]
+custom_minimum_size = Vector2(1000, 860)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="Content/RunFilter/ScrollContainer/Control"]
+custom_minimum_size = Vector2(1000, 860)
+layout_mode = 0
+offset_right = 1000.0
+offset_bottom = 860.0
+
+[node name="GridContainer" type="GridContainer" parent="Content/RunFilter/ScrollContainer/Control/CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(960, 860)
+layout_mode = 2
+columns = 6
+
+[node name="EmptyDataNotice" type="Label" parent="Content/RunFilter/ScrollContainer/Control/CenterContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "还没有记录，快爬个塔先！"
+
+[node name="Area2D" type="Area2D" parent="Content/RunFilter/ScrollContainer/Control"]
+script = ExtResource("3_wwmjj")
+
+[node name="LeftSelector" type="Sprite2D" parent="Content/RunFilter/ScrollContainer/Control/Area2D"]
+unique_name_in_owner = true
+visible = false
+texture = ExtResource("3_wonmf")
+script = ExtResource("4_wwmjj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Content/RunFilter/ScrollContainer/Control/Area2D"]
+shape = SubResource("RectangleShape2D_w0xpg")
+
+[node name="Area2D2" type="Area2D" parent="Content/RunFilter/ScrollContainer/Control"]
+script = ExtResource("3_wwmjj")
+
+[node name="RightSelector" type="Sprite2D" parent="Content/RunFilter/ScrollContainer/Control/Area2D2"]
+unique_name_in_owner = true
+visible = false
+rotation = -3.1415925
+scale = Vector2(1, -1)
+texture = ExtResource("3_wonmf")
+script = ExtResource("4_wwmjj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Content/RunFilter/ScrollContainer/Control/Area2D2"]
+shape = SubResource("RectangleShape2D_fyt8j")
+
+[node name="CloseButton" type="Button" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_font_sizes/font_size = 26
+text = "关闭"
+flat = true

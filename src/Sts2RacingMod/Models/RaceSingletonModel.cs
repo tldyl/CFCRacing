@@ -35,6 +35,13 @@ public class RaceSingletonModel : HookedSingletonModel {
         
     }
 
+    public override async Task BeforeCombatStart() {
+        CFCRacingMod.ConfigSave.Modify<RaceStatSave>(CFCRacingMod.CurrentStatRunSaveKey, save => {
+            save.outCombatTime += Time.GetTicksUsec() - NGamePatch.PatchStartRun.outCombatTimestamp;
+        });
+        NGamePatch.PatchStartRun.outCombatTimestamp = Time.GetTicksUsec();
+    }
+    
     public override async Task AfterCombatVictory(CombatRoom room) {
         IRunState runState = room.CombatState.RunState;
         if (runState.CurrentMapPoint.PointType == MapPointType.Boss) {
@@ -56,5 +63,8 @@ public class RaceSingletonModel : HookedSingletonModel {
         });
         TimerPatch.lastSavedUTicks = Time.GetTicksUsec();
         CFCRacingMod.SLSave.Save(CFCRacingMod.SLSaveKey);
+        
+        CFCRacingMod.ConfigSave.Save(CFCRacingMod.CurrentStatRunSaveKey);
+        NGamePatch.PatchStartRun.outCombatTimestamp = Time.GetTicksUsec();
     }
 }

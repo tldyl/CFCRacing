@@ -1,0 +1,5 @@
+{
+  "STS2_RACING_MOD-STAT_DETAIL.title": "详细数据",
+  "STS2_RACING_MOD-AVG_GAME_LENGTH.description": "回合内平均用时：[blue]{InCombatTime}[/blue]\n战斗外平均用时：[blue]{OutCombatTime}[/blue]",
+  "STS2_RACING_MOD-CPS.description": "平均出牌数：[blue]{AvgCards}[/blue]"
+}
