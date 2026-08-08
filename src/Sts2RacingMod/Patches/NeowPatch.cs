@@ -10,7 +10,7 @@ namespace Sts2RacingMod.Sts2RacingMod.Patches;
 public class NeowPatch {
     [HarmonyPatch(typeof(Neow), "get_PositiveOptions")]
     public static class PatchGetPositiveOptions {
-        public static bool Prefix(NeowPatch __instance, ref IEnumerable<EventOption> __result) {
+        public static bool Prefix(Neow __instance, ref IEnumerable<EventOption> __result) {
             if (!CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).MassAuditionMode) {
                 return true;
             }
@@ -32,7 +32,7 @@ public class NeowPatch {
             return false;
         }
 
-        private static EventOption RelicOption<T>(NeowPatch __instance, string pageName = "INITIAL", string? customDonePage = null) where T : RelicModel {
+        private static EventOption RelicOption<T>(Neow __instance, string pageName = "INITIAL", string? customDonePage = null) where T : RelicModel {
             return (EventOption) AccessTools.Method(typeof(AncientEventModel), "RelicOption", [typeof(string), typeof(string)], [typeof(T)]).Invoke(__instance, [pageName, customDonePage]);
         }
     }
