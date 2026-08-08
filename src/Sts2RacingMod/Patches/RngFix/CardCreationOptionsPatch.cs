@@ -14,7 +14,8 @@ public class CardCreationOptionsPatch {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
             ulong seed = runState.Rng.Seed;
-            Rng rng = new Rng(seed + (ulong) (CFCRacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
+            int index = runState.CurrentRoom is EventRoom {CanonicalEvent: AncientEventModel} ? CFCRacingMod.RunSave.Get(runState).ancientVisited : CFCRacingMod.RunSave.Get(runState).eventEntered;
+            Rng rng = new Rng(seed + (ulong) (index + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
             __result.WithRngOverride(rng);
             CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
         }
@@ -25,7 +26,8 @@ public class CardCreationOptionsPatch {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
             ulong seed = runState.Rng.Seed;
-            Rng rng = new Rng(seed + (ulong) (CFCRacingMod.RunSave.Get(runState).eventEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
+            int index = runState.CurrentRoom is EventRoom {CanonicalEvent: AncientEventModel} ? CFCRacingMod.RunSave.Get(runState).ancientVisited : CFCRacingMod.RunSave.Get(runState).eventEntered;
+            Rng rng = new Rng(seed + (ulong) (index + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
             __result.WithRngOverride(rng);
             CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
         }
