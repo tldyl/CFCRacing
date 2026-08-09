@@ -46,11 +46,6 @@ public class SLPatch {
                     slSave.Save(CFCRacingMod.SLSaveKey);
                     return true;
                 }
-                if (raceSlSave.restCombatSL > 0) {
-                    slSave.Modify<RaceSLSave>(CFCRacingMod.SLSaveKey, save => save.restCombatSL--);
-                    slSave.Save(CFCRacingMod.SLSaveKey);
-                    return true;
-                }
                 return false;
             }
             if (NRun.Instance.CombatRoom != null) {
