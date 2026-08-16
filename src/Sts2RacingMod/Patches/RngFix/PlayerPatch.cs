@@ -2,6 +2,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Rngs;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -23,7 +24,11 @@ public class PlayerPatch {
                     rng = new Rng(seed + (ulong)runSave.eliteKilled * 5281);
                     break;
                 case RoomType.Boss:
-                    rng = new Rng(seed + (ulong)runSave.bossKilled * 5282);
+                    if (state.RunState.CurrentRoom is CombatRoom combatRoom) {
+                        rng = new Rng(StringHelper.GetDeterministicHashCode(combatRoom.Encounter.Id.Entry));
+                    } else {
+                        rng = new Rng(seed + (ulong)runSave.bossKilled * 5282);
+                    }
                     break;
             }
             Dictionary<RunRngType, Rng> _rngs = AccessTools.Field(typeof(RunRngSet), "_rngs").GetValue(state.RunState.Rng) as Dictionary<RunRngType, Rng>;
