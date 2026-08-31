@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Entities.Relics;
+
 namespace Sts2RacingMod.Sts2RacingMod.Saves;
 
 public class RaceRunSave {
@@ -16,4 +18,5 @@ public class RaceRunSave {
     public float shopRarityOdds {get; set;}
     public float lastEnterTime {get; set;}
     public bool act3BossSlain {get; set;}
+    public List<RelicRarity> relicRarityList { get; set; } = [];
 }

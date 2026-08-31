@@ -2,8 +2,11 @@ using Godot;
 using Godot.Bridge;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Saves;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using STS2RitsuLib;
@@ -108,6 +111,17 @@ public class CFCRacingMod {
                             ModSettingsText.Literal("点击后，确认选牌按钮的快捷键将设置为和结束回合按钮的快捷键相同。")
                         );
                 });
+        });
+        RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(evt => {
+            Log.Info("Run started, filling relic rarity list...");
+            RunSave.Modify(evt.RunState, save => {
+                Rng rng = new Rng(evt.RunState.Rng.Seed, "RelicRarityRng");
+                while (save.relicRarityList.Count < 400) {
+                    float num = rng.NextFloat();
+                    save.relicRarityList.Add(num < 0.5 ? RelicRarity.Common : num < 0.83 ? RelicRarity.Uncommon : RelicRarity.Rare);
+                }
+            });
+            Log.Info("Filled relic rarity list.");
         });
         RitsuLibFramework.SubscribeLifecycle<RunEndedEvent>(evt => {
             RaceStatSave currentRunStatSave = ConfigSave.Get<RaceStatSave>(CurrentStatRunSaveKey);
