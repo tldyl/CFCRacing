@@ -17,14 +17,18 @@ public class NMainMenuPatch {
             if (boundedRaceStatSave.boundedRuns != null) {
                 using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
                     foreach (string runName in boundedRaceStatSave.boundedRuns) {
-                        Log.Info($"Registering {CFCRacingMod.RaceRunHistoryPrefix + runName}");
-                        CFCRacingMod.ConfigSave.Register(
-                            key: CFCRacingMod.RaceRunHistoryPrefix + runName,
-                            fileName: $"history_stat_run_save_{runName}.json",
-                            scope: SaveScope.Profile,
-                            defaultFactory: () => new RaceStatSave(),
-                            autoCreateIfMissing: true
-                        );
+                        try {
+                            Log.Info($"Registering {CFCRacingMod.RaceRunHistoryPrefix + runName}");
+                            CFCRacingMod.ConfigSave.Register(
+                                key: CFCRacingMod.RaceRunHistoryPrefix + runName,
+                                fileName: $"history_stat_run_save_{runName}.json",
+                                scope: SaveScope.Profile,
+                                defaultFactory: () => new RaceStatSave(),
+                                autoCreateIfMissing: true
+                            );
+                        } catch (InvalidOperationException _) {
+                            
+                        }
                     }
                 }
             }
