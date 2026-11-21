@@ -285,11 +285,13 @@ public partial class NRaceRunHistory : Control {
         avg1To2TimeMicroSeconds /= (ulong) (winRuns > 0 ? winRuns : 1);
         avg2To3TimeMicroSeconds /= (ulong) (winRuns > 0 ? winRuns : 1);
 
-        avgGameLength.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avgGameLengthSeconds > 0 ? Mathf.Pow(0.9f, avgGameLengthSeconds / 900.0f) : 0.0f;
-        cps.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = Mathf.Pow(0.9f, (totalTimeInCombatPlayerTurn / 1000000.0f / totalCardsPlayed) / 0.7f);
-        avg1To2Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avg1To2TimeMicroSeconds > 0 ? Mathf.Pow(0.9f, avg1To2TimeMicroSeconds / 180000000.0f) : 0.0f;
-        avg2To3Time.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = avg2To3TimeMicroSeconds > 0 ? Mathf.Pow(0.9f, avg2To3TimeMicroSeconds / 420000000.0f) : 0.0f;
-        winRate.GetNode<PathFollow2D>("PathFollow2D").ProgressRatio = (float) selectedEntries.Count(entry => entry.RunHistory.Win) / selectedEntries.Count;
+        // 旧记录可能缺少统计数据（cardsPlayed 与 inCombatTime 都是 0），除法会算出 NaN/Infinity，
+        // 而 Godot 的 PathFollow2D.set_progress 收到非有限值会直接报错刷屏，所以统一走带兜底的写法。
+        SetProgress(avgGameLength, avgGameLengthSeconds > 0 ? Decay(avgGameLengthSeconds / 900.0f) : 0.0f);
+        SetProgress(cps, Decay(totalCardsPlayed > 0 ? (totalTimeInCombatPlayerTurn / 1000000.0f / totalCardsPlayed) / 0.7f : 0.0f));
+        SetProgress(avg1To2Time, avg1To2TimeMicroSeconds > 0 ? Decay(avg1To2TimeMicroSeconds / 180000000.0f) : 0.0f);
+        SetProgress(avg2To3Time, avg2To3TimeMicroSeconds > 0 ? Decay(avg2To3TimeMicroSeconds / 420000000.0f) : 0.0f);
+        SetProgress(winRate, (float) selectedEntries.Count(entry => entry.RunHistory.Win) / selectedEntries.Count);
 
         displayedData.Points = [
             avgGameLength.GetNode<PathFollow2D>("PathFollow2D").Position,
@@ -298,11 +300,24 @@ public partial class NRaceRunHistory : Control {
             avg2To3Time.GetNode<PathFollow2D>("PathFollow2D").Position,
             winRate.GetNode<PathFollow2D>("PathFollow2D").Position
         ];
-        avgGameLength.GetNode<Label>("Label2").Text = TimerPatch.Decode(avgGameLengthSeconds);
-        cps.GetNode<Label>("Label2").Text = (totalCardsPlayed / (totalTimeInCombatPlayerTurn / 1000000.0f)).ToString("F2") + "张/s";
+        avgGameLength.GetNode<Label>("Label2").Text = TimerPatch.Decode(float.IsFinite(avgGameLengthSeconds) ? avgGameLengthSeconds : 0.0f);
+        cps.GetNode<Label>("Label2").Text = totalTimeInCombatPlayerTurn > 0
+            ? (totalCardsPlayed / (totalTimeInCombatPlayerTurn / 1000000.0f)).ToString("F2") + "张/s"
+            : "0.00张/s";
         avg1To2Time.GetNode<Label>("Label2").Text = TimerPatch.Decode(avg1To2TimeMicroSeconds / 1000000.0f);
         avg2To3Time.GetNode<Label>("Label2").Text = TimerPatch.Decode(avg2To3TimeMicroSeconds / 1000000.0f);
         winRate.GetNode<Label>("Label2").Text = (selectedEntries.Count(entry => entry.RunHistory.Win) * 100.0f / selectedEntries.Count).ToString("F2") + "%";
+    }
+
+    /// <summary>雷达图用的指数衰减；指数非有限（除零得到的 NaN/Infinity）时退化为 0，即最外圈。</summary>
+    private static float Decay(float exponent) {
+        return float.IsFinite(exponent) ? Mathf.Pow(0.9f, exponent) : 0.0f;
+    }
+
+    /// <summary>写 PathFollow2D 之前统一做有限性与 [0,1] 兜底，避免 Godot 的 set_progress 报错。</summary>
+    private static void SetProgress(Path2D path, float ratio) {
+        PathFollow2D follow = path.GetNode<PathFollow2D>("PathFollow2D");
+        follow.ProgressRatio = float.IsFinite(ratio) ? Math.Clamp(ratio, 0.0f, 1.0f) : 0.0f;
     }
     
     public NRaceRunHistoryEntry? GetNRaceRunHistoryEntryAt(int index) {
