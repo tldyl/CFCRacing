@@ -1,35 +1,36 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
-using Sts2RacingMod.Sts2RacingMod.Saves;
+using Sts2RacingMod.Sts2RacingMod.Seeding;
 
 namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
 
 public class CardCreationOptionsPatch {
+    // 注意：这里的种子以前是 seed + (计数器 + cardRngIndex) * 5284，
+    // 把「房间计数」和「房间内序号」加在一起，会让本房间第 2 次生成与下房间第 1 次生成撞成同一个种子。
+    // 现在两维分开传入派生函数：房间用 roomKey（含楼层）标识，房间内用持久化序号。
+
     [HarmonyPatch(typeof(CardCreationOptions), nameof(CardCreationOptions.ForNonCombatWithUniformOdds))]
     public static class PatchForNonCombatWithUniformOdds {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
+            Apply(__result);
+        }
+
+        internal static void Apply(CardCreationOptions result) {
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            ulong seed = runState.Rng.Seed;
-            int index = runState.CurrentRoom is EventRoom {CanonicalEvent: AncientEventModel} ? CFCRacingMod.RunSave.Get(runState).ancientVisited : CFCRacingMod.RunSave.Get(runState).eventEntered;
-            Rng rng = new Rng(seed + (ulong) (index + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
-            __result.WithRngOverride(rng);
-            CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
+            string roomKey = RoomOrdinals.RoomKey(runState, runState.CurrentRoom.RoomType);
+            string purpose = runState.CurrentRoom is EventRoom {CanonicalEvent: AncientEventModel} ? "card.ancient" : "card.event";
+            int index = RoomOrdinals.Take(runState, purpose, roomKey);
+            result.WithRngOverride(RngSeeds.New(runState.Rng.Seed, purpose, roomKey, index));
         }
     }
     
     [HarmonyPatch(typeof(CardCreationOptions), nameof(CardCreationOptions.ForNonCombatWithDefaultOdds), typeof(IEnumerable<CardPoolModel>), typeof(Func<CardModel, bool>))]
     public static class PatchForNonCombatWithDefaultOdds {
         public static void Postfix(IEnumerable<CardPoolModel> cardPools, Func<CardModel, bool>? cardPoolFilter, ref CardCreationOptions __result) {
-            RunState runState = RunManager.Instance.DebugOnlyGetState();
-            ulong seed = runState.Rng.Seed;
-            int index = runState.CurrentRoom is EventRoom {CanonicalEvent: AncientEventModel} ? CFCRacingMod.RunSave.Get(runState).ancientVisited : CFCRacingMod.RunSave.Get(runState).eventEntered;
-            Rng rng = new Rng(seed + (ulong) (index + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284);
-            __result.WithRngOverride(rng);
-            CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
+            PatchForNonCombatWithUniformOdds.Apply(__result);
         }
     }
 
@@ -37,19 +38,9 @@ public class CardCreationOptionsPatch {
     public static class PatchForRoom {
         public static void Postfix(Player player, RoomType roomType, ref CardCreationOptions __result) {
             RunState runState = (RunState) player.RunState;
-            RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
-            ulong seed = runState.Rng.Seed;
-            seed += runState.CurrentRoom.RoomType switch {
-                RoomType.Monster => (ulong)(runSave.monsterKilled + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284,
-                RoomType.Elite => (ulong)(runSave.eliteKilled + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284,
-                RoomType.Boss => (ulong)(runSave.bossKilled + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284,
-                RoomType.Shop => (ulong)(runSave.shopEntered + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284,
-                RoomType.Event => throw new InvalidOperationException("ForRoom should not be used in event rooms"),
-                _ => (ulong)(runSave.monsterKilled + CardRarityOddsPatch.PatchEnterRoom.cardRngIndex) * 5284
-            };
-            Rng rng = new Rng(seed);
-            __result.WithRngOverride(rng);
-            CardRarityOddsPatch.PatchEnterRoom.cardRngIndex++;
+            string roomKey = RoomOrdinals.RoomKey(runState, roomType);
+            int index = RoomOrdinals.Take(runState, "card.reward", roomKey);
+            __result.WithRngOverride(RngSeeds.New(runState.Rng.Seed, "card.reward", roomKey, index));
         }
     }
 }

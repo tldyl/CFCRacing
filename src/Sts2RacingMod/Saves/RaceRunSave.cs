@@ -21,4 +21,8 @@ public class RaceRunSave {
     public List<RelicRarity> relicRarityList { get; set; } = [];
     // 本局启动时未能成功挂载的补丁（版本漂移诊断用）。非空说明本局 RNG 一致性无保障。
     public List<string> failedPatches { get; set; } = [];
+    // 房间内序号：roomKey -> purpose -> 已用次数。落盘后读档不会归零。
+    public Dictionary<string, Dictionary<string, int>> roomOrdinals { get; set; } = new(StringComparer.Ordinal);
+    // roomOrdinals 的保护顺序，用于裁剪过旧房间（房间栈镜像）。
+    public List<string> roomKeyOrder { get; set; } = [];
 }

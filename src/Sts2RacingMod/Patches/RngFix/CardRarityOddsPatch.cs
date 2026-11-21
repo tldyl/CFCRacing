@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2RacingMod.Sts2RacingMod.Saves;
+using Sts2RacingMod.Sts2RacingMod.Seeding;
 using STS2RitsuLib.RunData;
 
 namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
@@ -66,32 +67,39 @@ public class CardRarityOddsPatch {
         }
     }
 
+    /// <summary>
+    /// 进入房间时重建与本房间绑定的随机流。
+    ///
+    /// 原来这里只替换 <see cref="PlayerRngType.Rewards"/>，而 <see cref="CardRarityOdds"/> 在
+    /// <see cref="PlayerOddsSet"/> 构造时就抓住了旧实例，于是「稀有度 roll」和「卡牌生成」实际跑在
+    /// 两条互不相干、种子公式也不一样的流上，还得靠静态字段 shouldResetRarityRng 在第一次 roll 时
+    /// 补一次 Reinitialise。现在两个流都在这里显式重建，各用各的 purpose：
+    ///   * rewards.generic —— 房间奖励兜底流（原版 PlayerRngType.Rewards）
+    ///   * rewards.rarity  —— 卡牌稀有度 pity 的 roll 流（CardRarityOdds 持有的实例）
+    /// </summary>
     [HarmonyPatch(typeof(AbstractRoom), "Enter")]
     public static class PatchEnterRoom {
-        public static bool shouldResetRarityRng;
-        public static int cardRngIndex;
-        
         public static void Prefix(AbstractRoom __instance, IRunState? runState, bool isRestoringRoomStackBase) {
-            shouldResetRarityRng = true;
-            cardRngIndex = 0;
-            foreach (Player player in RunManager.Instance.DebugOnlyGetState().Players) {
-                Rng? rng;
-                ulong seed = player.RunState.Rng.Seed;
-                rng = __instance.RoomType switch {
-                    RoomType.Monster => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280)),
-                    RoomType.Elite => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 5281)),
-                    RoomType.Boss => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 5282)),
-                    RoomType.Shop => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 5283)),
-                    _ => new Rng(seed + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 5280))
-                };
-                Dictionary<PlayerRngType, Rng> _rngs = AccessTools.Field(typeof(PlayerRngSet), "_rngs").GetValue(player.PlayerRng) as Dictionary<PlayerRngType, Rng>;
-                _rngs[PlayerRngType.Rewards] = rng;
+            if (runState is not RunState state) {
+                return;
+            }
+            string roomKey = RoomOrdinals.RoomKey(state, __instance.RoomType);
+            RoomOrdinals.OnRoomEnter(state, roomKey);
+
+            ulong seed = state.Rng.Seed;
+            ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", roomKey);
+            ulong raritySeed = RngSeeds.Derive(seed, "rewards.rarity", roomKey);
+
+            foreach (Player player in state.Players) {
+                // 每个玩家必须持有独立实例，不能用同一个 Rng 对象共享（否则互相推进）。
+                Dictionary<PlayerRngType, Rng> rngs =
+                    (Dictionary<PlayerRngType, Rng>) AccessTools.Field(typeof(PlayerRngSet), "_rngs").GetValue(player.PlayerRng)!;
+                rngs[PlayerRngType.Rewards] = new Rng(rewardsSeed);
+                AccessTools.Field(typeof(AbstractOdds), "_rng").SetValue(player.PlayerOdds.CardRarity, new Rng(raritySeed));
             }
         }
     }
-    
-    // 注意：签名必须写全。v0.113 起两个重载的末尾 Rng 参数是可选参数（= null），
-    // Harmony 的 AccessTools.Method 不会用可选参数补齐缺失的类型，省略会解析为 null 导致 PatchAll 抛异常。
+
     [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", [typeof(CardRarityOddsType), typeof(Rng)])]
     public static class PatchRollWithoutChangingFutureOdds1 {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType oddsType) {
@@ -104,35 +112,6 @@ public class CardRarityOddsPatch {
                 _ => runSave.Get(RunManager.Instance.DebugOnlyGetState()).monsterRarityOdds
             };
             AccessTools.PropertySetter(typeof(CardRarityOdds), "CurrentValue").Invoke(__instance, [replacedValue]);
-        }
-    }
-
-    [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", [typeof(CardRarityOddsType), typeof(float), typeof(Rng)])]
-    public static class PatchRollWithoutChangingFutureOdds2 {
-        public static void Prefix(CardRarityOdds __instance, CardRarityOddsType type, float offset) {
-            if (!PatchEnterRoom.shouldResetRarityRng) {
-                return;
-            }
-            PatchEnterRoom.shouldResetRarityRng = false;
-            Rng _rng = (Rng) AccessTools.Field(typeof(AbstractOdds), "_rng").GetValue(__instance);
-            MegaRandom _random = (MegaRandom) AccessTools.Field(typeof(Rng), "_random").GetValue(_rng);
-
-            RunState runState = RunManager.Instance.DebugOnlyGetState();
-            RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
-            RaceRunSave raceRunSave = runSave.Get(runState);
-            
-            ulong seed = type switch {
-                CardRarityOddsType.RegularEncounter => runState.Rng.Seed + (ulong) raceRunSave.monsterKilled * 8520,
-                CardRarityOddsType.EliteEncounter => runState.Rng.Seed + (ulong) raceRunSave.eliteKilled * 8521,
-                CardRarityOddsType.BossEncounter => runState.Rng.Seed + (ulong) raceRunSave.bossKilled * 8522,
-                CardRarityOddsType.Shop => runState.Rng.Seed + (ulong) raceRunSave.shopEntered * 8523,
-                _ => runState.Rng.Seed + (ulong) raceRunSave.monsterKilled * 8520
-            };
-
-            if (seed > 0) {
-                AccessTools.Field(typeof(Rng), "_counter").SetValue(_rng, 0);
-                _random.Reinitialise(seed);
-            }
         }
     }
 }
