@@ -22,10 +22,10 @@ public class PotionRewardOddsPatch {
             if (player.RunState is not RunState runState) {
                 return;
             }
-            string roomKey = RoomOrdinals.RoomKey(runState, roomType);
+            string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(runState), roomType);
             AccessTools.Field(typeof(AbstractOdds), "_rng").SetValue(
                 __instance,
-                RngSeeds.New(runState.Rng.Seed, "potion.drop", roomKey));
+                RngSeeds.New(runState.Rng.Seed, "potion.drop", scope));
         }
     }
 }

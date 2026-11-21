@@ -7,78 +7,54 @@ using Sts2RacingMod.Sts2RacingMod.Saves;
 namespace Sts2RacingMod.Sts2RacingMod.Seeding;
 
 /// <summary>
-/// 房间内序号的持久化。
+/// 作用域与「作用域内序号」的持久化。
 ///
-/// 原来这些序号是进程内静态字段（<c>cardRngIndex</c>），存档退出再进会归零，
-/// 等于给了「读档把房间内奖励重排一遍」的口子。现在按「房间 key + purpose」记进 run save，
-/// 同一个房间内读档不会重置。
+/// 作用域必须是「房型 + 该房型的计数器」，也就是**决策序号**，不能是楼层/坐标：
+/// 本 mod 要保证的是「不同路线的第 N 场战斗结果一致」，而不同路线第 N 场战斗所在的楼层不同，
+/// 用楼层做作用域会让两条路线在第 2 场战斗就分叉。
 ///
-/// 房间 key 用 (RoomType, ActIndex, TotalFloor) 而不是击杀计数：
-/// 楼层在一局内唯一，天然是「第几个房间」，也不受「计数器在房间进入前后才递增」的时机影响。
-/// 同一层最多同时存在一个事件房和一个事件内战斗房，RoomType 不同，互不干扰。
+/// 序号按 purpose 各存一条（scope + value），scope 变化（换房间）时自动归零。
+/// 落盘后读档不会归零，所以也不能靠读档把房间内奖励重排一遍。
 /// </summary>
 public static class RoomOrdinals {
-    /// <summary>保留最近几个房间的序号（房间栈最深是「事件 → 战斗」，留 4 层足够）。</summary>
-    private const int RoomHistory = 4;
-
-    public static string RoomKey(IRunState runState, RoomType roomType) {
-        return $"{roomType}|{runState.CurrentActIndex}|{runState.TotalFloor}";
+    /// <summary>该房型已经历过多少次（决策序号）。</summary>
+    public static long Counter(RaceRunSave save, RoomType roomType) {
+        return roomType switch {
+            RoomType.Elite => save.eliteKilled,
+            RoomType.Boss => save.bossKilled,
+            RoomType.Shop => save.shopEntered,
+            RoomType.Event => save.eventEntered,
+            // Monster / Treasure / RestSite / Map / Unassigned：沿用原实现的兜底口径。
+            _ => save.monsterKilled
+        };
     }
 
-    /// <summary>进入房间时登记序号作用域，并裁掉过旧的房间，避免存档无限膨胀。</summary>
-    public static void OnRoomEnter(RunState runState, string roomKey) {
-        // 已经在当前房间栈顶端就无需写盘（房间栈重建会重复调用 Enter）。
-        List<string>? order = CFCRacingMod.RunSave.Get(runState).roomKeyOrder;
-        if (order is {Count: > 0} && order[^1] == roomKey) {
-            return;
-        }
-        CFCRacingMod.RunSave.Modify(runState, save => {
-            save.roomKeyOrder ??= [];
-            save.roomOrdinals ??= [];
-            if (save.roomKeyOrder.Count == 0 || save.roomKeyOrder[^1] != roomKey) {
-                save.roomKeyOrder.Add(roomKey);
-            }
-            while (save.roomKeyOrder.Count > RoomHistory) {
-                string dropped = save.roomKeyOrder[0];
-                save.roomKeyOrder.RemoveAt(0);
-                save.roomOrdinals.Remove(dropped);
-            }
-        });
+    /// <summary>当前作用域标识。不含楼层，保证不同路线的同一个决策点对齐。</summary>
+    public static string Scope(RaceRunSave save, RoomType roomType) {
+        return $"{roomType}|{Counter(save, roomType)}";
     }
 
     /// <summary>读取当前序号但不推进。</summary>
-    public static int Peek(RunState runState, string purpose, string roomKey) {
-        Dictionary<string, Dictionary<string, int>>? map = CFCRacingMod.RunSave.Get(runState).roomOrdinals;
-        if (map != null && map.TryGetValue(roomKey, out Dictionary<string, int>? purposes)
-                       && purposes.TryGetValue(purpose, out int value)) {
-            return value;
+    public static int Peek(RunState runState, string purpose, string scope) {
+        Dictionary<string, RaceOrdinal>? map = CFCRacingMod.RunSave.Get(runState).ordinals;
+        if (map != null && map.TryGetValue(purpose, out RaceOrdinal? entry)
+                       && entry != null && entry.scope == scope) {
+            return entry.value;
         }
         return 0;
     }
 
-    /// <summary>取走一个序号并推进（同时落盘，读档后不会归零）。</summary>
-    public static int Take(RunState runState, string purpose, string roomKey) {
+    /// <summary>取走一个序号并推进（落盘，读档后不会归零）。作用域变化时自动从 0 重新开始。</summary>
+    public static int Take(RunState runState, string purpose, string scope) {
         int value = 0;
         CFCRacingMod.RunSave.Modify(runState, save => {
-            save.roomOrdinals ??= [];
-            if (!save.roomOrdinals.TryGetValue(roomKey, out Dictionary<string, int>? purposes)) {
-                save.roomOrdinals[roomKey] = purposes = new Dictionary<string, int>(StringComparer.Ordinal);
+            save.ordinals ??= [];
+            if (!save.ordinals.TryGetValue(purpose, out RaceOrdinal? entry) || entry == null || entry.scope != scope) {
+                save.ordinals[purpose] = entry = new RaceOrdinal {scope = scope, value = 0};
             }
-            purposes.TryGetValue(purpose, out value);
-            purposes[purpose] = value + 1;
+            value = entry.value;
+            entry.value = value + 1;
         });
         return value;
-    }
-
-    /// <summary>
-    /// 战斗计数：每场战斗唯一（在战斗结束时递增，所以「战斗开始时」的值天然不重复）。
-    /// 用于区分「同一层内的多场战斗」（例如事件里连续两场）。
-    /// </summary>
-    public static long CombatIndex(RaceRunSave save, RoomType roomType) {
-        return roomType switch {
-            RoomType.Elite => save.eliteKilled,
-            RoomType.Boss => save.bossKilled,
-            _ => save.monsterKilled
-        };
     }
 }

@@ -24,8 +24,13 @@ public class RaceRunSave {
     public int relicRarityBatch {get; set;}
     // 本局启动时未能成功挂载的补丁（版本漂移诊断用）。非空说明本局 RNG 一致性无保障。
     public List<string> failedPatches { get; set; } = [];
-    // 房间内序号：roomKey -> purpose -> 已用次数。落盘后读档不会归零。
-    public Dictionary<string, Dictionary<string, int>> roomOrdinals { get; set; } = new(StringComparer.Ordinal);
-    // roomOrdinals 的保护顺序，用于裁剪过旧房间（房间栈镜像）。
-    public List<string> roomKeyOrder { get; set; } = [];
+    // 每个 purpose 在「当前作用域」内已经用到第几个序号。作用域变化（换房间）时自动归零。
+    // 只保留每个 purpose 的一条记录，所以大小固定，不会随局内进度增长。
+    public Dictionary<string, RaceOrdinal> ordinals { get; set; } = new(StringComparer.Ordinal);
+}
+
+/// <summary>某个 purpose 的序号状态：作用域标识 + 已用次数。</summary>
+public class RaceOrdinal {
+    public string scope { get; set; } = "";
+    public int value { get; set; }
 }

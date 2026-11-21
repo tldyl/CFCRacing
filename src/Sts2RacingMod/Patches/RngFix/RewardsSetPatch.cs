@@ -40,7 +40,7 @@ public class RewardsSetPatch {
         if (player.RunState is not RunState runState) {
             return;
         }
-        string roomKey = RoomOrdinals.RoomKey(runState, roomType);
+        string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(runState), roomType);
         int rewardIndex = 0;
         foreach (Reward reward in rewardsSet.Rewards) {
             if (reward is not CardReward cardReward) {
@@ -50,7 +50,7 @@ public class RewardsSetPatch {
                 .PropertyGetter(typeof(CardReward), "Options")
                 .Invoke(cardReward, []);
             if (options is {RngOverride: null}) {
-                options.WithRngOverride(RngSeeds.New(runState.Rng.Seed, "card.reward.fallback", roomKey, rewardIndex));
+                options.WithRngOverride(RngSeeds.New(runState.Rng.Seed, "card.reward.fallback", scope, rewardIndex));
             }
             rewardIndex++;
         }

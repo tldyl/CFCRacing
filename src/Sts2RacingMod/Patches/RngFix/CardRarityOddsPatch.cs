@@ -83,15 +83,12 @@ public class CardRarityOddsPatch {
             if (runState is not RunState state) {
                 return;
             }
-            string roomKey = RoomOrdinals.RoomKey(state, __instance.RoomType);
-            if (!isRestoringRoomStackBase) {
-                // 读档重建房间栈时不要写存档（此时 RitsuLib 可能正在读），序号按需创建，不登记也不影响正确性。
-                RoomOrdinals.OnRoomEnter(state, roomKey);
-            }
+            // 作用域 = 房型 + 该房型的计数器（进入时尚未递增，所以是「第 N 场」这一侧）。
+            string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(state), __instance.RoomType);
 
             ulong seed = state.Rng.Seed;
-            ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", roomKey);
-            ulong raritySeed = RngSeeds.Derive(seed, "rewards.rarity", roomKey);
+            ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", scope);
+            ulong raritySeed = RngSeeds.Derive(seed, "rewards.rarity", scope);
 
             foreach (Player player in state.Players) {
                 // 每个玩家必须持有独立实例，不能用同一个 Rng 对象共享（否则互相推进）。

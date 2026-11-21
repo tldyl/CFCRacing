@@ -17,12 +17,10 @@ public class EncounterModelPatch {
                 return;
             }
             RaceRunSave runSave = CFCRacingMod.RunSave.Get(state);
-            // roomKey 带楼层，combatIndex 带「本局第几场战斗」，两者都参与派生：
-            // 前者保证不同楼层/不同房间类型不同，后者保证同一层内的多场战斗（例如事件里连续两场）不撞。
-            string roomKey = RoomOrdinals.RoomKey(state, state.CurrentRoom.RoomType);
-            long combatIndex = RoomOrdinals.CombatIndex(runSave, __instance.RoomType);
+            // 作用域 = 房型 + 该房型计数器，保证「不同路线的第 N 场战斗」拿到同一个怪物构成。
+            string scope = RoomOrdinals.Scope(runSave, state.CurrentRoom.RoomType);
             long encounterHash = unchecked((long) StringHelper.GetDeterministicHashCode(__instance.Id.Entry));
-            Rng rng = RngSeeds.New(state.Rng.Seed, "encounter.monsters", roomKey, combatIndex, encounterHash);
+            Rng rng = RngSeeds.New(state.Rng.Seed, "encounter.monsters", scope, encounterHash);
             AccessTools.Field(typeof(EncounterModel), "_rng").SetValue(__instance, rng);
         }
     }

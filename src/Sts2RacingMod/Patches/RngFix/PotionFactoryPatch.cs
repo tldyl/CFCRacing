@@ -21,9 +21,9 @@ public class PotionFactoryPatch {
                 return;
             }
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            string roomKey = RoomOrdinals.RoomKey(runState, runState.CurrentRoom.RoomType);
-            rng = RngSeeds.New(runState.Rng.Seed, "potion.generate", roomKey,
-                RoomOrdinals.Peek(runState, "potion.generate", roomKey));
+            string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(runState), runState.CurrentRoom.RoomType);
+            rng = RngSeeds.New(runState.Rng.Seed, "potion.generate", scope,
+                RoomOrdinals.Peek(runState, "potion.generate", scope));
         }
 
         public static void Postfix(int count) {
@@ -31,7 +31,7 @@ public class PotionFactoryPatch {
                 return;
             }
             RunState runState = RunManager.Instance.DebugOnlyGetState();
-            RoomOrdinals.Take(runState, "potion.generate", RoomOrdinals.RoomKey(runState, runState.CurrentRoom.RoomType));
+            RoomOrdinals.Take(runState, "potion.generate", RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(runState), runState.CurrentRoom.RoomType));
         }
     }
 }

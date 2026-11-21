@@ -23,12 +23,11 @@ public class PlayerPatch {
         public static void Prefix(Player __instance, ref Rng rng, CombatState state) {
             RunState runState = (RunState) state.RunState;
             RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
-            string roomKey = RoomOrdinals.RoomKey(runState, runState.CurrentRoom.RoomType);
-            long combatIndex = RoomOrdinals.CombatIndex(runSave, runState.CurrentRoom.RoomType);
+            string scope = RoomOrdinals.Scope(runSave, runState.CurrentRoom.RoomType);
             long encounterHash = runState.CurrentRoom is CombatRoom combatRoom
                 ? unchecked((long) StringHelper.GetDeterministicHashCode(combatRoom.Encounter.Id.Entry))
                 : 0L;
-            rng = RngSeeds.New(runState.Rng.Seed, "combat.shuffle", roomKey, combatIndex, encounterHash);
+            rng = RngSeeds.New(runState.Rng.Seed, "combat.shuffle", scope, encounterHash);
 
             // 战斗内的重洗（CardPileCmd.Shuffle）走的是 RunRngSet.Shuffle，必须指向同一个新实例。
             Dictionary<RunRngType, Rng> rngs = (Dictionary<RunRngType, Rng>) AccessTools.Field(typeof(RunRngSet), "_rngs").GetValue(runState.Rng)!;
