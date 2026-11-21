@@ -150,6 +150,17 @@ public class CFCRacingMod {
                                 (s, value) => s.unlockAllContent = value),
                             ModSettingsText.Literal("比赛建议开启。解锁进度不同会让内容池不同，同一个种子在不同账号上会生成不同结果。只影响本局，不改存档解锁进度；多人/自定义模式不生效。")
                             )
+                        .AddToggle(
+                            "deterministic_relics",
+                            ModSettingsText.Literal("遗物按来源分袋"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod",
+                                ConfigSaveKey,
+                                SaveScope.Global,
+                                s => s.deterministicRelics,
+                                (s, value) => s.deterministicRelics = value),
+                            ModSettingsText.Literal("开启后遗物的稀有度与身份按「战斗奖励/宝箱/商店/事件」分别排队，不同路线的第 N 个宝箱会拿到同一件。关闭则退回原版遗物袋。")
+                            )
                         .AddButton(
                             "sync_confirm_and_end_turn_hotkey",
                             ModSettingsText.Literal("同步快捷键"),
@@ -194,6 +205,8 @@ public class CFCRacingMod {
                 ConfigSave.Get<RaceConfigSave>(ConfigSaveKey).enableRngTrace);
             // 先开放内容再拍环境快照，这样快照里的解锁摘要反映的是「本局实际可用内容」。
             UnlockContentPatch.Grant(evt.RunState);
+            // 初始遗物要记成「已取走」，否则遗物袋还会把它们抽出来。
+            RelicSupply.Initialize(evt.RunState);
             EnvironmentSnapshot.Store(evt.RunState);
             RunSave.Modify(evt.RunState, save => {
                 save.failedPatches = [..FailedPatches];
@@ -240,7 +253,9 @@ public class CFCRacingMod {
     /// </summary>
     public static void EnsureRelicRarityList(IRunState runState, RaceRunSave save) {
         save.relicRarityList ??= [];
-        if (save.relicRarityList.Count >= RelicRarityBatchSize) {
+        // 只有真正耗尽才补一批。以前写的是「不足 400 就补到 400」，导致每消费 1 项就补 1 项，
+        // 批次序号虚增（轨迹里会看到一连串无意义的 relic.rarity 记录）。
+        if (save.relicRarityList.Count > 0) {
             return;
         }
         Rng rng = RngSeeds.New(runState.Rng.Seed, "relic.rarity", null, save.relicRarityBatch);

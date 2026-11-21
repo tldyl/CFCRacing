@@ -83,6 +83,10 @@ public class CardRarityOddsPatch {
             if (runState is not RunState state) {
                 return;
             }
+            // 宝箱要按「第几个宝箱」对齐，进入时先自增，后续同一房间内读到的 scope 才是本个宝箱的编号。
+            if (__instance.RoomType == RoomType.Treasure) {
+                CFCRacingMod.RunSave.Modify(state, save => save.treasureEntered++);
+            }
             // 作用域 = 房型 + 该房型的计数器（进入时尚未递增，所以是「第 N 场」这一侧）。
             string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(state), __instance.RoomType);
             // 记下来给本房间内的卡牌奖励用：同一房间内所有 CardReward 共享这个作用域，

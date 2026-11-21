@@ -9,4 +9,9 @@ public class RaceConfigSave {
     /// 只影响本局，不改存档解锁进度。
     /// </summary>
     public bool unlockAllContent { get; set; }
+    /// <summary>
+    /// 遗物是否按「来源 + 稀有度」分袋抽取（P4 遗物一致性）。默认开启。
+    /// 关闭后退回原版 RelicGrabBag + 预生成稀有度序列。
+    /// </summary>
+    public bool deterministicRelics { get; set; } = true;
 }

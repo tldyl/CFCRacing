@@ -9,6 +9,8 @@ public class RaceRunSave {
     public int eventEntered {get; set;}
     public int ancientVisited {get; set;}
     public int shopEntered {get; set;}
+    /// <summary>进过几个宝箱房。宝箱的遗物稀有度/身份要按「第几个宝箱」对齐。</summary>
+    public int treasureEntered {get; set;}
     // 已废弃：药水掉落/生成改为按房间派生，不再按调用次数计数。字段保留仅为兼容旧存档。
     public int randomPotionDropCall {get; set;}
     public int randomPotionPopulateCall {get; set;}
@@ -34,6 +36,10 @@ public class RaceRunSave {
     public string combatScope { get; set; } = "";
     // 开局时的运行环境快照（游戏版本 / mod 列表 / 解锁进度等），读档时比对告警。
     public RaceEnvironment environment { get; set; } = new();
+    // 遗物供应袋：key = "{来源}|{稀有度}"，value = 该袋内遗物 id 的固定顺序（首次使用时构建并落盘）。
+    public Dictionary<string, List<string>> relicOrders { get; set; } = new(StringComparer.Ordinal);
+    // 本局已经取走的遗物 id（跨袋去重，遗物全局唯一）。
+    public List<string> takenRelics { get; set; } = [];
 }
 
 /// <summary>某个 purpose 的序号状态：作用域标识 + 已用次数。</summary>

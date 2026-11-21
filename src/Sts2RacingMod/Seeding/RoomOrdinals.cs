@@ -24,7 +24,8 @@ public static class RoomOrdinals {
             RoomType.Boss => save.bossKilled,
             RoomType.Shop => save.shopEntered,
             RoomType.Event => save.eventEntered,
-            // Monster / Treasure / RestSite / Map / Unassigned：沿用原实现的兜底口径。
+            RoomType.Treasure => save.treasureEntered,
+            // Monster / RestSite / Map / Unassigned：沿用原实现的兜底口径。
             _ => save.monsterKilled
         };
     }
