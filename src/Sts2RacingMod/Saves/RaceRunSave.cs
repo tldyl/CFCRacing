@@ -19,4 +19,6 @@ public class RaceRunSave {
     public float lastEnterTime {get; set;}
     public bool act3BossSlain {get; set;}
     public List<RelicRarity> relicRarityList { get; set; } = [];
+    // 本局启动时未能成功挂载的补丁（版本漂移诊断用）。非空说明本局 RNG 一致性无保障。
+    public List<string> failedPatches { get; set; } = [];
 }

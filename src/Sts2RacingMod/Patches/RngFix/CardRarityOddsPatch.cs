@@ -90,7 +90,9 @@ public class CardRarityOddsPatch {
         }
     }
     
-    [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", typeof(CardRarityOddsType))]
+    // 注意：签名必须写全。v0.113 起两个重载的末尾 Rng 参数是可选参数（= null），
+    // Harmony 的 AccessTools.Method 不会用可选参数补齐缺失的类型，省略会解析为 null 导致 PatchAll 抛异常。
+    [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", [typeof(CardRarityOddsType), typeof(Rng)])]
     public static class PatchRollWithoutChangingFutureOdds1 {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType oddsType) {
             RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
@@ -105,7 +107,7 @@ public class CardRarityOddsPatch {
         }
     }
 
-    [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", typeof(CardRarityOddsType), typeof(float))]
+    [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", [typeof(CardRarityOddsType), typeof(float), typeof(Rng)])]
     public static class PatchRollWithoutChangingFutureOdds2 {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType type, float offset) {
             if (!PatchEnterRoom.shouldResetRarityRng) {

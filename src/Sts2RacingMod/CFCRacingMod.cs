@@ -23,6 +23,11 @@ public class CFCRacingMod {
     public static ModDataStore SLSave;
     public static ModDataStore ConfigSave;
     
+    /// <summary>
+    /// 未能成功挂载的 Harmony 补丁（类型全名）。非空表示本局 RNG 一致性无保障，会写入存档并在日志中告警。
+    /// </summary>
+    public static readonly List<string> FailedPatches = [];
+    
     public const string RunSaveKey = "RunSave";
     public const string SLSaveKey = "SLSave";
     public const string ConfigSaveKey = "ConfigSave";
@@ -32,7 +37,26 @@ public class CFCRacingMod {
     
     public static void initialize() {
         Harmony harmony = new Harmony("CFCRacingMod");
-        harmony.PatchAll();
+        // 逐个补丁类挂载：单个补丁因游戏版本漂移解析失败时，不让整个 mod 起不来。
+        // 失败项会记录到 FailedPatches，并在开局写入存档 + 日志告警（绝不静默降级）。
+        Type[] patchTypes = typeof(CFCRacingMod).Assembly.GetTypes()
+            .Where(type => type.IsDefined(typeof(HarmonyPatch), false))
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .ToArray();
+        foreach (Type patchType in patchTypes) {
+            try {
+                harmony.CreateClassProcessor(patchType).Patch();
+            } catch (Exception e) {
+                FailedPatches.Add(patchType.FullName ?? patchType.Name);
+                Log.Error($"[CFCRacingMod] 补丁挂载失败 {patchType.FullName}: {e.Message}");
+            }
+        }
+        if (FailedPatches.Count > 0) {
+            Log.Error($"[CFCRacingMod] 有 {FailedPatches.Count} 个补丁未生效，本局随机数一致性无保障：" +
+                      string.Join(", ", FailedPatches));
+        } else {
+            Log.Info($"[CFCRacingMod] {patchTypes.Length} 个补丁类全部挂载成功。");
+        }
 
         ScriptManagerBridge.LookupScriptsInAssembly(typeof(CFCRacingMod).Assembly);
 
@@ -115,6 +139,7 @@ public class CFCRacingMod {
         RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(evt => {
             Log.Info("Run started, filling relic rarity list...");
             RunSave.Modify(evt.RunState, save => {
+                save.failedPatches = [..FailedPatches];
                 Rng rng = new Rng(evt.RunState.Rng.Seed, "RelicRarityRng");
                 while (save.relicRarityList.Count < 400) {
                     float num = rng.NextFloat();
