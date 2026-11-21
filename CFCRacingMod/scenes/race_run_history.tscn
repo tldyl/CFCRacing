@@ -400,19 +400,35 @@ shape = SubResource("RectangleShape2D_fyt8j")
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
+
+[node name="OldestSpin" type="SpinBox" parent="Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 50)
+layout_mode = 2
+min_value = 1.0
+max_value = 9999.0
+value = 10.0
+
+[node name="DeleteOldestButton" type="Button" parent="Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "删除最旧 10 条"
+flat = true
 
 [node name="ClearButton" type="Button" parent="Content/ButtonRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(160, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "清除记录"
+text = "清除全部"
 flat = true
 
 [node name="CloseButton" type="Button" parent="Content/ButtonRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(140, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "关闭"
