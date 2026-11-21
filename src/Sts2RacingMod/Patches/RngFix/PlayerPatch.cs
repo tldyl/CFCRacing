@@ -1,37 +1,27 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Entities.Rngs;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Random;
-using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
-using Sts2RacingMod.Sts2RacingMod.Saves;
-using Sts2RacingMod.Sts2RacingMod.Seeding;
 
 namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
 
 public class PlayerPatch {
     /// <summary>
-    /// 战斗开场洗牌流：按 (房间, 本局第几场战斗, 遭遇战) 派生。
+    /// 开场洗牌只用当前 Shuffle 通道，不再单独派生种子。
     ///
-    /// 原来 Boss 战分支是 new Rng(hash(encounterId))，完全不含 run seed ——
-    /// 所有种子下同一 Boss 的首抽顺序完全一样，等于可以背板。现在统一混入 run seed。
+    /// 战斗内所有通道（含 Shuffle）已经在 <see cref="CombatManagerPatch"/> 里按本场战斗的作用域
+    /// 统一重建过了，这里如果重新派生一次，读档恢复战斗时就会把 Shuffle 重置回战斗开头，
+    /// 等于给了一个重掷抽牌顺序的口子。改成直接取通道实例后：
+    ///   * 新战斗 —— 拿到 SetUpCombat 刚重建的新实例；
+    ///   * 读档恢复 —— 拿到存档恢复出来的实例，进度不丢。
     /// </summary>
     [HarmonyPatch(typeof(Player), nameof(Player.PopulateCombatState))]
     public static class PatchPopulateCombatState {
         public static void Prefix(Player __instance, ref Rng rng, CombatState state) {
-            RunState runState = (RunState) state.RunState;
-            RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
-            string scope = RoomOrdinals.Scope(runSave, runState.CurrentRoom.RoomType);
-            long encounterHash = runState.CurrentRoom is CombatRoom combatRoom
-                ? unchecked((long) StringHelper.GetDeterministicHashCode(combatRoom.Encounter.Id.Entry))
-                : 0L;
-            rng = RngSeeds.New(runState.Rng.Seed, "combat.shuffle", scope, encounterHash);
-
-            // 战斗内的重洗（CardPileCmd.Shuffle）走的是 RunRngSet.Shuffle，必须指向同一个新实例。
-            Dictionary<RunRngType, Rng> rngs = (Dictionary<RunRngType, Rng>) AccessTools.Field(typeof(RunRngSet), "_rngs").GetValue(runState.Rng)!;
-            rngs[RunRngType.Shuffle] = rng;
+            if (state.RunState is RunState runState) {
+                rng = runState.Rng.Shuffle;
+            }
         }
     }
 }

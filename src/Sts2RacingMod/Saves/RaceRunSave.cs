@@ -30,6 +30,8 @@ public class RaceRunSave {
     // 进入当前房间时的作用域。同一房间内所有卡牌奖励共用它，
     // 避免「额外奖励在计数器递增前创建、基础奖励在之后创建」导致序号从 0 重来。
     public string roomScope { get; set; } = "";
+    // 已经按哪个战斗作用域重建过战斗内随机通道。读档恢复战斗时用它避免重置通道状态。
+    public string combatScope { get; set; } = "";
 }
 
 /// <summary>某个 purpose 的序号状态：作用域标识 + 已用次数。</summary>
