@@ -1,12 +1,9 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Logging;
-using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
-using Sts2RacingMod.Sts2RacingMod.Saves;
+using Sts2RacingMod.Sts2RacingMod.Seeding;
 
 namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
 
@@ -14,84 +11,48 @@ public class RewardsSetPatch {
     [HarmonyPatch(typeof(RewardsSet), nameof(RewardsSet.WithRewardsFromRoom))]
     public static class PatchWithRewardsFromRoom {
         public static void Postfix(RewardsSet __instance, AbstractRoom room) {
-            Player player = __instance.Player;
-            // if (!CardRarityOddsPatch.PatchEnterRoom.shouldResetCardRng) {
-            //     return;
-            // }
-            // CardRarityOddsPatch.PatchEnterRoom.shouldResetCardRng = false;
-            uint rewardIndex = 0;
-            foreach (Reward reward in __instance.Rewards) {
-                if (reward is not CardReward cardReward) {
-                    continue;
-                }
-                Rng? rng;
-                Rng? rerollRng;
-                ulong seed = player.RunState.Rng.Seed;
-                rng = room.RoomType switch {
-                    RoomType.Monster => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
-                    RoomType.Elite => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
-                    RoomType.Boss => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
-                    RoomType.Shop => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
-                    _ => null
-                };
-                seed += 1290;
-                rerollRng = room.RoomType switch {
-                    RoomType.Monster => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).monsterKilled * 2580)),
-                    RoomType.Elite => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).eliteKilled * 2581)),
-                    RoomType.Boss => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).bossKilled * 2582)),
-                    RoomType.Shop => new Rng(seed + rewardIndex + (ulong)(CFCRacingMod.RunSave.Get((RunState) player.RunState).shopEntered * 2583)),
-                    _ => null
-                };
-                if (rng != null) {
-                    CardCreationOptions options = (CardCreationOptions) AccessTools.PropertyGetter(typeof(CardReward), "Options").Invoke(cardReward, []);
-                    CardCreationOptions rerollOptions = (CardCreationOptions) AccessTools.PropertyGetter(typeof(CardReward), "RerollOptions").Invoke(cardReward, []);
-                    options.WithRngOverride(rng);
-                    if (rerollOptions != null) {
-                        rerollOptions.WithRngOverride(rerollRng);
-                    }
-                }
-                rewardIndex++;
-            }
+            Fill(__instance, room.RoomType);
         }
     }
 
     [HarmonyPatch(typeof(RewardsSet), nameof(RewardsSet.WithCustomRewards))]
     public static class PatchWithCustomRewards {
         public static void Postfix(RewardsSet __instance, List<Reward> rewards) {
-            Player player = __instance.Player;
-            uint rewardIndex = 0;
-            foreach (Reward reward in rewards) {
-                if (reward is not CardReward cardReward) {
-                    continue;
-                }
-                Rng? rng;
-                Rng? rerollRng;
-                ulong seed = player.RunState.Rng.Seed;
-                RaceRunSave runSave = CFCRacingMod.RunSave.Get((RunState) player.RunState);
-                if (player.RunState.CurrentRoom is EventRoom eventRoom) {
-                    if (eventRoom.CanonicalEvent is AncientEventModel) {
-                        rng = new Rng(seed + rewardIndex + (ulong)runSave.ancientVisited * 2585);
-                        seed += 1290;
-                        rerollRng = new Rng(seed + rewardIndex + (ulong)runSave.ancientVisited * 2585);
-                    } else {
-                        rng = new Rng(seed + rewardIndex + (ulong)runSave.eventEntered * 2584);
-                        seed += 1290;
-                        rerollRng = new Rng(seed + rewardIndex + (ulong)runSave.eventEntered * 2584);
-                    }
-                } else {
-                    PatchWithRewardsFromRoom.Postfix(__instance, player.RunState.CurrentRoom);
-                    return;
-                }
-                if (rng != null) {
-                    CardCreationOptions options = (CardCreationOptions) AccessTools.PropertyGetter(typeof(CardReward), "Options").Invoke(cardReward, []);
-                    CardCreationOptions rerollOptions = (CardCreationOptions) AccessTools.PropertyGetter(typeof(CardReward), "RerollOptions").Invoke(cardReward, []);
-                    options.WithRngOverride(rng);
-                    if (rerollOptions != null) {
-                        rerollOptions.WithRngOverride(rerollRng);
-                    }
-                }
-                rewardIndex++;
+            Fill(__instance, __instance.Player.RunState.CurrentRoom.RoomType);
+        }
+    }
+
+    /// <summary>
+    /// 给奖励集合里的每个卡牌奖励确认一个确定的随机流。
+    ///
+    /// 以前这里对 Options 和 RerollOptions 各调用一次 WithRngOverride，想做成
+    /// 「首发用 A、重 roll 用 B（seed+1290）」。但 CardReward 构造里
+    /// <c>Options = options.WithFlags(...)</c> 与 <c>RerollOptions = options.WithFlags(...)</c>
+    /// 拿到的是同一个对象引用（WithFlags 是 mutate 并返回 this），后一次写入会把前一次覆盖掉，
+    /// A/B 分离从未生效，首发其实一直在用 +1290 的那个种子。
+    ///
+    /// 现在上游（CardCreationOptions.ForRoom / ForNonCombatWith*Odds）已经按房间派生好了确定种子，
+    /// 这里只在为 null（未覆盖的路径）时兜底，不再覆盖上游结果。重 roll 会继续消耗同一个
+    /// Rng 实例，天然得到与首发不同的一组。
+    /// </summary>
+    private static void Fill(RewardsSet rewardsSet, RoomType roomType) {
+        Player player = rewardsSet.Player;
+        if (player.RunState is not RunState runState) {
+            return;
+        }
+        string roomKey = RoomOrdinals.RoomKey(runState, roomType);
+        int rewardIndex = 0;
+        foreach (Reward reward in rewardsSet.Rewards) {
+            if (reward is not CardReward cardReward) {
+                continue;
             }
+            CardCreationOptions? options = (CardCreationOptions?) AccessTools
+                .PropertyGetter(typeof(CardReward), "Options")
+                .Invoke(cardReward, []);
+            if (options is {RngOverride: null}) {
+                options.WithRngOverride(RngSeeds.New(runState.Rng.Seed, "card.reward.fallback", roomKey, rewardIndex));
+            }
+            rewardIndex++;
         }
     }
 }

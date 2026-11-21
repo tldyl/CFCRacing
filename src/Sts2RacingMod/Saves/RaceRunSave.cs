@@ -9,6 +9,7 @@ public class RaceRunSave {
     public int eventEntered {get; set;}
     public int ancientVisited {get; set;}
     public int shopEntered {get; set;}
+    // 已废弃：药水掉落/生成改为按房间派生，不再按调用次数计数。字段保留仅为兼容旧存档。
     public int randomPotionDropCall {get; set;}
     public int randomPotionPopulateCall {get; set;}
     public int randomRelicDropped {get; set;}
