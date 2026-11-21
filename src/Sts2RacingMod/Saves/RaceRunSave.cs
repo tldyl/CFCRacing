@@ -20,6 +20,8 @@ public class RaceRunSave {
     public float lastEnterTime {get; set;}
     public bool act3BossSlain {get; set;}
     public List<RelicRarity> relicRarityList { get; set; } = [];
+    // 遗物稀有度序列已经补充过几批（每批 400 项）。列表耗尽时按批次继续确定性地续生成。
+    public int relicRarityBatch {get; set;}
     // 本局启动时未能成功挂载的补丁（版本漂移诊断用）。非空说明本局 RNG 一致性无保障。
     public List<string> failedPatches { get; set; } = [];
     // 房间内序号：roomKey -> purpose -> 已用次数。落盘后读档不会归零。

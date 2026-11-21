@@ -7,8 +7,10 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using Sts2RacingMod.Sts2RacingMod.Saves;
+using Sts2RacingMod.Sts2RacingMod.Seeding;
 using STS2RitsuLib;
 using STS2RitsuLib.Data;
 using STS2RitsuLib.RunData;
@@ -34,6 +36,9 @@ public class CFCRacingMod {
     public const string BoundedStatRunSaveKey = "BoundedStatRunSave";
     public const string CurrentStatRunSaveKey = "CurrentStatRunSave";
     public const string RaceRunHistoryPrefix = "RaceRunHistory";
+
+    /// <summary>遗物稀有度序列每次补充的项数。</summary>
+    public const int RelicRarityBatchSize = 400;
     
     public static void initialize() {
         Harmony harmony = new Harmony("CFCRacingMod");
@@ -140,11 +145,7 @@ public class CFCRacingMod {
             Log.Info("Run started, filling relic rarity list...");
             RunSave.Modify(evt.RunState, save => {
                 save.failedPatches = [..FailedPatches];
-                Rng rng = new Rng(evt.RunState.Rng.Seed, "RelicRarityRng");
-                while (save.relicRarityList.Count < 400) {
-                    float num = rng.NextFloat();
-                    save.relicRarityList.Add(num < 0.5 ? RelicRarity.Common : num < 0.83 ? RelicRarity.Uncommon : RelicRarity.Rare);
-                }
+                EnsureRelicRarityList(evt.RunState, save);
             });
             Log.Info("Filled relic rarity list.");
         });
@@ -173,5 +174,25 @@ public class CFCRacingMod {
             });
             ConfigSave.Save(BoundedStatRunSaveKey);
         });
+    }
+
+    /// <summary>
+    /// 保证遗物稀有度序列至少还有 <see cref="RelicRarityBatchSize"/> 项，不足时按批次确定性续生成。
+    ///
+    /// 序列本身只由 (run seed, batch) 决定，与计数器/操作顺序无关，所以「第 N 次 RollRarity 得到什么」
+    /// 对同种子的两名选手完全一致。以前只在开局填 400 项且没有补充，第 401 次 RollRarity 会直接
+    /// IndexOutOfRange 崩掉（长局 + Courier + 多宝箱的极端情况能踩到）。
+    /// </summary>
+    public static void EnsureRelicRarityList(IRunState runState, RaceRunSave save) {
+        save.relicRarityList ??= [];
+        if (save.relicRarityList.Count >= RelicRarityBatchSize) {
+            return;
+        }
+        Rng rng = RngSeeds.New(runState.Rng.Seed, "relic.rarity", null, save.relicRarityBatch);
+        while (save.relicRarityList.Count < RelicRarityBatchSize) {
+            float num = rng.NextFloat();
+            save.relicRarityList.Add(num < 0.5f ? RelicRarity.Common : num < 0.83f ? RelicRarity.Uncommon : RelicRarity.Rare);
+        }
+        save.relicRarityBatch++;
     }
 }
