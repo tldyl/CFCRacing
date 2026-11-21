@@ -84,7 +84,10 @@ public class CardRarityOddsPatch {
                 return;
             }
             string roomKey = RoomOrdinals.RoomKey(state, __instance.RoomType);
-            RoomOrdinals.OnRoomEnter(state, roomKey);
+            if (!isRestoringRoomStackBase) {
+                // 读档重建房间栈时不要写存档（此时 RitsuLib 可能正在读），序号按需创建，不登记也不影响正确性。
+                RoomOrdinals.OnRoomEnter(state, roomKey);
+            }
 
             ulong seed = state.Rng.Seed;
             ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", roomKey);

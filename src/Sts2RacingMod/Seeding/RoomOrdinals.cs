@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2RacingMod.Sts2RacingMod.Saves;
@@ -25,6 +27,11 @@ public static class RoomOrdinals {
 
     /// <summary>进入房间时登记序号作用域，并裁掉过旧的房间，避免存档无限膨胀。</summary>
     public static void OnRoomEnter(RunState runState, string roomKey) {
+        // 已经在当前房间栈顶端就无需写盘（房间栈重建会重复调用 Enter）。
+        List<string>? order = CFCRacingMod.RunSave.Get(runState).roomKeyOrder;
+        if (order is {Count: > 0} && order[^1] == roomKey) {
+            return;
+        }
         CFCRacingMod.RunSave.Modify(runState, save => {
             save.roomKeyOrder ??= [];
             save.roomOrdinals ??= [];

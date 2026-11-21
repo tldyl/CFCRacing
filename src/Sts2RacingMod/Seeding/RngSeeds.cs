@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Random;
 
 namespace Sts2RacingMod.Sts2RacingMod.Seeding;
@@ -25,7 +27,8 @@ public static class RngSeeds {
     public static ulong Derive(ulong rootSeed, string purpose, string? scope = null, params long[] ordinals) {
         ulong hash = Mix(rootSeed ^ HashId(purpose));
         if (!string.IsNullOrEmpty(scope)) {
-            hash = Mix(hash ^ HashId(scope));
+            // scope 里带楼层，数量随局数增长，不放进缓存，直接算。
+            hash = Mix(hash ^ HashUncached(scope));
         }
         for (int i = 0; i < ordinals.Length; i++) {
             // 乘 golden ratio 再异或位置索引：既打散相邻序号，也让不同长度的序号序列不会撞车。
@@ -49,13 +52,15 @@ public static class RngSeeds {
 
     /// <summary>FNV-1a 64，用于把 purpose/scope 字符串稳定地变换成哈希值（不能用 string.GetHashCode）。</summary>
     private static ulong HashId(string value) {
-        return IdHashes.GetOrAdd(value, static text => {
-            ulong hash = FnvOffsetBasis;
-            foreach (char c in text) {
-                hash ^= c;
-                hash *= FnvPrime;
-            }
-            return hash;
-        });
+        return IdHashes.GetOrAdd(value, static text => HashUncached(text));
+    }
+
+    private static ulong HashUncached(string value) {
+        ulong hash = FnvOffsetBasis;
+        foreach (char c in value) {
+            hash ^= c;
+            hash *= FnvPrime;
+        }
+        return hash;
     }
 }
