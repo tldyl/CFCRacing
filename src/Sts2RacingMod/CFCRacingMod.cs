@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
+using Sts2RacingMod.Sts2RacingMod.Patches;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using Sts2RacingMod.Sts2RacingMod.Seeding;
 using STS2RitsuLib;
@@ -138,6 +139,17 @@ public class CFCRacingMod {
                                 (s, value) => s.enableRngTrace = value),
                             ModSettingsText.Literal("每局把关键随机派生点写入 race_trace_<开局时间>.json，赛后可直接比对两名选手在哪一点分叉。")
                             )
+                        .AddToggle(
+                            "unlock_all_content",
+                            ModSettingsText.Literal("本局开放全部内容"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod",
+                                ConfigSaveKey,
+                                SaveScope.Global,
+                                s => s.unlockAllContent,
+                                (s, value) => s.unlockAllContent = value),
+                            ModSettingsText.Literal("比赛建议开启。解锁进度不同会让内容池不同，同一个种子在不同账号上会生成不同结果。只影响本局，不改存档解锁进度；多人/自定义模式不生效。")
+                            )
                         .AddButton(
                             "sync_confirm_and_end_turn_hotkey",
                             ModSettingsText.Literal("同步快捷键"),
@@ -173,12 +185,16 @@ public class CFCRacingMod {
                     save.seed = snapshot.seed;
                     save.startTime = snapshot.startTime;
                     save.truncated = snapshot.truncated;
+                    save.build = $"{EnvironmentSnapshot.GameBuild}/{EnvironmentSnapshot.ModVersion}";
                     save.entries = snapshot.entries;
                 });
                 ConfigSave.Save(storeKey);
             };
             RaceTrace.Begin(traceKey, evt.RunState.Rng.StringSeed,
                 ConfigSave.Get<RaceConfigSave>(ConfigSaveKey).enableRngTrace);
+            // 先开放内容再拍环境快照，这样快照里的解锁摘要反映的是「本局实际可用内容」。
+            UnlockContentPatch.Grant(evt.RunState);
+            EnvironmentSnapshot.Store(evt.RunState);
             RunSave.Modify(evt.RunState, save => {
                 save.failedPatches = [..FailedPatches];
                 EnsureRelicRarityList(evt.RunState, save);

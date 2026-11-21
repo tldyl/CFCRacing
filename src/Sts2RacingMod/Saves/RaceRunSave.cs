@@ -32,6 +32,8 @@ public class RaceRunSave {
     public string roomScope { get; set; } = "";
     // 已经按哪个战斗作用域重建过战斗内随机通道。读档恢复战斗时用它避免重置通道状态。
     public string combatScope { get; set; } = "";
+    // 开局时的运行环境快照（游戏版本 / mod 列表 / 解锁进度等），读档时比对告警。
+    public RaceEnvironment environment { get; set; } = new();
 }
 
 /// <summary>某个 purpose 的序号状态：作用域标识 + 已用次数。</summary>
