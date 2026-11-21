@@ -351,9 +351,12 @@ mouse_filter = 2
 
 [node name="CenterContainer" type="CenterContainer" parent="Content/RunFilter/ScrollContainer/Control"]
 custom_minimum_size = Vector2(1000, 860)
-layout_mode = 0
-offset_right = 1000.0
-offset_bottom = 860.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="GridContainer" type="GridContainer" parent="Content/RunFilter/ScrollContainer/Control/CenterContainer"]
 unique_name_in_owner = true
@@ -393,12 +396,24 @@ script = ExtResource("4_wwmjj")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Content/RunFilter/ScrollContainer/Control/Area2D2"]
 shape = SubResource("RectangleShape2D_fyt8j")
 
-[node name="CloseButton" type="Button" parent="Content"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+[node name="ButtonRow" type="HBoxContainer" parent="Content"]
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
+theme_override_constants/separation = 16
+
+[node name="ClearButton" type="Button" parent="Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "清除记录"
+flat = true
+
+[node name="CloseButton" type="Button" parent="Content/ButtonRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "关闭"
 flat = true

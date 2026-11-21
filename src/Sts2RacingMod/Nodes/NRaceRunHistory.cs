@@ -1,3 +1,4 @@
+using System.IO;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
@@ -16,6 +17,9 @@ using Sts2RacingMod.Sts2RacingMod.Saves;
 namespace Sts2RacingMod.Sts2RacingMod.Nodes;
 
 public partial class NRaceRunHistory : Control {
+    /// <summary>滚动内容的最小高度（与场景里 ScrollContainer 的原始可视高度一致）。</summary>
+    private const float MinScrollContentHeight = 860f;
+
     private Line2D displayedData;
     private Path2D avgGameLength;
     private Path2D cps;
@@ -24,11 +28,18 @@ public partial class NRaceRunHistory : Control {
     private Path2D winRate;
     private GridContainer gridContainer;
     private Button closeButton;
+    private Button clearButton;
+    private Control scrollContentRoot;
+    private CenterContainer gridCenter;
     private NRaceRunHistorySelector leftSelector;
     private NRaceRunHistorySelector rightSelector;
     private bool isClosing;
     private OrderedDictionary<RunHistory, RaceStatSave> raceStatSaveByRunHistory;
-    
+    /// <summary>按添加顺序缓存的条目，Index 即列表下标（查找 O(1)，供选择器每帧定位）。</summary>
+    private readonly List<NRaceRunHistoryEntry> entries = [];
+    private bool clearArmed;
+    private SceneTreeTimer? clearTimer;
+
     public override void _Ready() {
         displayedData = GetNode<Line2D>("%DisplayedData");
         avgGameLength = GetNode<Path2D>("%AvgGameLength");
@@ -42,6 +53,9 @@ public partial class NRaceRunHistory : Control {
         winRate = GetNode<Path2D>("%WinRate");
         gridContainer = GetNode<GridContainer>("%GridContainer");
         closeButton = GetNode<Button>("%CloseButton");
+        clearButton = GetNode<Button>("%ClearButton");
+        scrollContentRoot = GetNode<Control>("Content/RunFilter/ScrollContainer/Control");
+        gridCenter = GetNode<CenterContainer>("Content/RunFilter/ScrollContainer/Control/CenterContainer");
         leftSelector = GetNode<NRaceRunHistorySelector>("%LeftSelector");
         leftSelector.lowerBoundSelector = true;
         leftSelector.raceRunHistory = this;
@@ -51,6 +65,11 @@ public partial class NRaceRunHistory : Control {
         rightSelector.anotherSelector = leftSelector;
 
         closeButton.Pressed += OnCloseButtonPressed;
+        clearButton.Pressed += OnClearButtonPressed;
+        // 条目变多时把滚动内容撑高，ScrollContainer 才会出现纵向滚动条。
+        // 以前滚动内容的高度是场景里写死的 860，GridContainer 超出的部分直接被裁掉。
+        gridContainer.MinimumSizeChanged += SyncScrollContentHeight;
+        gridContainer.Resized += SyncScrollContentHeight;
         Tween tween = GetParent().CreateTween().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Expo);
         tween.TweenProperty(GetNode("Content"), "global_position:y", 0, 0.5);
         
@@ -58,18 +77,18 @@ public partial class NRaceRunHistory : Control {
         BoundedRaceStatSave boundedRaceStatSave = CFCRacingMod.ConfigSave.Get<BoundedRaceStatSave>(CFCRacingMod.BoundedStatRunSaveKey);
         List<string> runHistoryNames = SaveManager.Instance.GetAllRunHistoryNames();
         raceStatSaveByRunHistory = new OrderedDictionary<RunHistory, RaceStatSave>();
-        if (boundedRaceStatSave.boundedRuns != null) {
+        if (boundedRaceStatSave.boundedRuns is {Length: > 0}) {
             foreach (string runName in boundedRaceStatSave.boundedRuns.Reverse()) {
                 if (runHistoryNames.Contains(runName + ".run")) {
                     raceStatSaveByRunHistory.Add(SaveManager.Instance.LoadRunHistory(runName + ".run").SaveData, CFCRacingMod.ConfigSave.Get<RaceStatSave>(CFCRacingMod.RaceRunHistoryPrefix + runName));
                 }
             }
-            int index = 0;
             foreach (RunHistory runHistory in raceStatSaveByRunHistory.Keys) {
-                NRaceRunHistoryEntry entry = NRaceRunHistoryEntry.Create(runHistory, raceStatSaveByRunHistory[runHistory], index);
+                NRaceRunHistoryEntry entry = NRaceRunHistoryEntry.Create(runHistory, raceStatSaveByRunHistory[runHistory], entries.Count);
                 gridContainer.AddChild(entry);
-                index++;
+                entries.Add(entry);
             }
+            SyncScrollContentHeight();
             if (currentRunHistory != null) {
                 currentRunHistory = raceStatSaveByRunHistory.Keys.FirstOrDefault(h => h.StartTime == currentRunHistory.StartTime);
             }
@@ -106,6 +125,39 @@ public partial class NRaceRunHistory : Control {
         }
     }
 
+    public override void _Process(double delta) {
+        // 每帧贴合条目：窗口分辨率、ScrollContainer 布局、滚动位置任何变化都会自动纠正箭头。
+        leftSelector?.RefreshPosition();
+        rightSelector?.RefreshPosition();
+    }
+
+    public override void _ExitTree() {
+        if (gridContainer != null) {
+            gridContainer.MinimumSizeChanged -= SyncScrollContentHeight;
+            gridContainer.Resized -= SyncScrollContentHeight;
+        }
+        if (clearTimer != null) {
+            clearTimer.Timeout -= DisarmClear;
+            clearTimer = null;
+        }
+    }
+
+    /// <summary>
+    /// 让 ScrollContainer 的滚动内容高度跟随 GridContainer 的实际最小高度。
+    /// 内容不足一屏时保持 <see cref="MinScrollContentHeight"/>，避免没有滚动条时布局跳动。
+    /// </summary>
+    private void SyncScrollContentHeight() {
+        if (scrollContentRoot == null || gridCenter == null || gridContainer == null) {
+            return;
+        }
+        float needed = Math.Max(gridContainer.GetCombinedMinimumSize().Y, MinScrollContentHeight);
+        if (Mathf.IsEqualApprox(scrollContentRoot.CustomMinimumSize.Y, needed)) {
+            return;
+        }
+        scrollContentRoot.CustomMinimumSize = new Vector2(scrollContentRoot.CustomMinimumSize.X, needed);
+        gridCenter.CustomMinimumSize = new Vector2(gridCenter.CustomMinimumSize.X, needed);
+    }
+
     private Control? currentHoveredLabel;
     
     private void HideDetail() {
@@ -117,6 +169,9 @@ public partial class NRaceRunHistory : Control {
     private void ShowAvgGameLengthDetail() {
         Log.Info("ShowAvgGameLengthDetail");
         List<NRaceRunHistoryEntry> selectedEntries = GetNRaceRunHistoryEntryRange(leftSelector.CurrentIndex, rightSelector.CurrentIndex);
+        if (selectedEntries.Count == 0) {
+            return;
+        }
         Label label = avgGameLength.GetNode<Label>("Label");
         currentHoveredLabel = label;
         ulong totalTimeInCombatPlayerTurn = 0;
@@ -137,6 +192,9 @@ public partial class NRaceRunHistory : Control {
     private void ShowCpsDetail() {
         Log.Info("ShowCpsDetail");
         List<NRaceRunHistoryEntry> selectedEntries = GetNRaceRunHistoryEntryRange(leftSelector.CurrentIndex, rightSelector.CurrentIndex);
+        if (selectedEntries.Count == 0) {
+            return;
+        }
         Label label = cps.GetNode<Label>("Label");
         currentHoveredLabel = label;
         int totalCardsPlayed = 0;
@@ -160,7 +218,13 @@ public partial class NRaceRunHistory : Control {
     }
     
     private void OnSelectorIndexChanged() {
+        if (leftSelector.CurrentIndex < 0 || rightSelector.CurrentIndex < 0) {
+            return;
+        }
         List<NRaceRunHistoryEntry> selectedEntries = GetNRaceRunHistoryEntryRange(leftSelector.CurrentIndex, rightSelector.CurrentIndex);
+        if (selectedEntries.Count == 0) {
+            return;
+        }
         float avgGameLengthSeconds = 0;
         ulong totalTimeInCombatPlayerTurn = 0;
         int totalCardsPlayed = 0;
@@ -202,22 +266,119 @@ public partial class NRaceRunHistory : Control {
     }
     
     public NRaceRunHistoryEntry? GetNRaceRunHistoryEntryAt(int index) {
-        foreach (Node node in gridContainer.GetChildren()) {
-            if (node is NRaceRunHistoryEntry entry && entry.Index == index) {
-                return entry;
-            }
-        }
-        return null;
+        return index >= 0 && index < entries.Count ? entries[index] : null;
     }
 
     public List<NRaceRunHistoryEntry> GetNRaceRunHistoryEntryRange(int fromIndex, int toIndex) {
         List<NRaceRunHistoryEntry> ret = [];
-        foreach (Node node in gridContainer.GetChildren()) {
-            if (node is NRaceRunHistoryEntry entry && entry.Index >= fromIndex && entry.Index <= toIndex) {
-                ret.Add(entry);
-            }
+        int from = Math.Max(fromIndex, 0);
+        int to = Math.Min(toIndex, entries.Count - 1);
+        for (int i = from; i <= to; i++) {
+            ret.Add(entries[i]);
         }
         return ret;
+    }
+
+    /// <summary>
+    /// 清除记录是两步操作：第一次点击把按钮变成「确认清除？」并在 3 秒后自动复位，
+    /// 第二次点击才真正执行，避免误触把比赛数据清掉。
+    /// </summary>
+    private void OnClearButtonPressed() {
+        if (!clearArmed) {
+            clearArmed = true;
+            clearButton.Text = "确认清除？";
+            clearButton.Modulate = new Color(1f, 0.45f, 0.45f);
+            clearTimer = GetTree().CreateTimer(3.0);
+            clearTimer.Timeout += DisarmClear;
+            return;
+        }
+        DisarmClear();
+        ClearAllRecords();
+    }
+
+    private void DisarmClear() {
+        clearArmed = false;
+        // 定时器可能在界面关闭之后才到点，此时按钮已经释放。
+        if (!IsInstanceValid(clearButton)) {
+            return;
+        }
+        clearButton.Text = "清除记录";
+        clearButton.Modulate = Colors.White;
+        if (clearTimer != null) {
+            clearTimer.Timeout -= DisarmClear;
+            clearTimer = null;
+        }
+    }
+
+    /// <summary>
+    /// 清空所有已记录的对局统计，并顺带删掉 mod 自己生成的随机轨迹文件。
+    ///
+    /// 只清 mod 自己的数据：游戏原生的 RunHistory（.run）保持不动，
+    /// 因为玩家可能还想在游戏自带的记录界面里看。
+    /// </summary>
+    private void ClearAllRecords() {
+        int removedRuns = 0;
+        try {
+            BoundedRaceStatSave bounded = CFCRacingMod.ConfigSave.Get<BoundedRaceStatSave>(CFCRacingMod.BoundedStatRunSaveKey);
+            List<string> names = bounded.boundedRuns?.ToList() ?? [];
+            removedRuns = names.Count;
+            foreach (string name in names) {
+                string key = CFCRacingMod.RaceRunHistoryPrefix + name;
+                try {
+                    CFCRacingMod.ConfigSave.Modify<RaceStatSave>(key, save => {
+                        save.inCombatTime = 0;
+                        save.outCombatTime = 0;
+                        save.cardsPlayed = 0;
+                        save.act1To2Time = 0;
+                        save.act2To3Time = 0;
+                    });
+                    CFCRacingMod.ConfigSave.Save(key);
+                } catch (Exception e) {
+                    Log.Warn($"[CFCRacingMod] 清空统计失败 {key}: {e.Message}");
+                }
+            }
+            CFCRacingMod.ConfigSave.Modify<BoundedRaceStatSave>(CFCRacingMod.BoundedStatRunSaveKey, save => save.boundedRuns = []);
+            CFCRacingMod.ConfigSave.Save(CFCRacingMod.BoundedStatRunSaveKey);
+        } catch (Exception e) {
+            Log.Error($"[CFCRacingMod] 清除对局记录失败: {e.Message}");
+        }
+
+        int deletedTraces = DeleteTraceFiles();
+
+        foreach (NRaceRunHistoryEntry entry in entries) {
+            entry.QueueFreeSafely();
+        }
+        entries.Clear();
+        raceStatSaveByRunHistory.Clear();
+        leftSelector.CurrentIndex = -1;
+        rightSelector.CurrentIndex = -1;
+        leftSelector.Visible = false;
+        rightSelector.Visible = false;
+        GetNode<Label>("%EmptyDataNotice").Visible = true;
+        SyncScrollContentHeight();
+        Log.Info($"[CFCRacingMod] 已清除 {removedRuns} 条对局记录，删除 {deletedTraces} 个轨迹文件。");
+    }
+
+    /// <summary>删除 user:// 下本 mod 生成的 race_trace_*.json（只匹配这个前缀，避免误删）。</summary>
+    private static int DeleteTraceFiles() {
+        int deleted = 0;
+        try {
+            string root = ProjectSettings.GlobalizePath("user://");
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) {
+                return 0;
+            }
+            foreach (string path in Directory.EnumerateFiles(root, "race_trace_*.json", SearchOption.AllDirectories)) {
+                try {
+                    File.Delete(path);
+                    deleted++;
+                } catch {
+                    // 单个文件删不掉不影响其它
+                }
+            }
+        } catch (Exception e) {
+            Log.Warn($"[CFCRacingMod] 删除轨迹文件失败: {e.Message}");
+        }
+        return deleted;
     }
     
     private void OnCloseButtonPressed() {
@@ -234,6 +395,7 @@ public partial class NRaceRunHistory : Control {
         tween.TweenProperty(GetNode("Content"), "global_position:y", 1080, 0.5);
         await tween.AwaitFinished(GetParent());
         closeButton.Pressed -= OnCloseButtonPressed;
+        clearButton.Pressed -= OnClearButtonPressed;
         this.QueueFreeSafely();
     }
 }
