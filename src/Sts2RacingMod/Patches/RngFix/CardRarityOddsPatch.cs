@@ -90,8 +90,14 @@ public class CardRarityOddsPatch {
             RoomOrdinals.SetRoomScope(state, scope);
 
             ulong seed = state.Rng.Seed;
+            // 这两条流每个玩家各要一个独立实例，所以走 Derive + 手动记一次轨迹，
+            // 避免按玩家数重复记录。
             ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", scope);
             ulong raritySeed = RngSeeds.Derive(seed, "rewards.rarity", scope);
+            RaceTrace.Record("rewards.generic", scope, [], rewardsSeed);
+            RaceTrace.Record("rewards.rarity", scope, [], raritySeed);
+            // 每进入一个房间落一次盘：崩溃时最多丢一个房间的轨迹。
+            RaceTrace.Flush();
 
             foreach (Player player in state.Players) {
                 // 每个玩家必须持有独立实例，不能用同一个 Rng 对象共享（否则互相推进）。

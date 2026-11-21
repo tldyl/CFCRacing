@@ -39,7 +39,10 @@ public static class RngSeeds {
 
     /// <summary>派生一个新的 <see cref="Rng"/> 实例。每个消费者必须各自持有独立实例，不要共享。</summary>
     public static Rng New(ulong rootSeed, string purpose, string? scope = null, params long[] ordinals) {
-        return new Rng(Derive(rootSeed, purpose, scope, ordinals));
+        ulong seed = Derive(rootSeed, purpose, scope, ordinals);
+        // 轨迹记录是旁路：内部吞掉全部异常，不会影响派生本身。
+        RaceTrace.Record(purpose, scope, ordinals, seed);
+        return new Rng(seed);
     }
 
     /// <summary>splitmix64 的 finalizer。</summary>

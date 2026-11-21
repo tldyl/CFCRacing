@@ -36,6 +36,8 @@ public class CFCRacingMod {
     public const string BoundedStatRunSaveKey = "BoundedStatRunSave";
     public const string CurrentStatRunSaveKey = "CurrentStatRunSave";
     public const string RaceRunHistoryPrefix = "RaceRunHistory";
+    /// <summary>随机轨迹文件的 key / 文件名前缀（按局 StartTime 区分）。</summary>
+    public const string TraceSavePrefix = "RaceTrace";
 
     /// <summary>遗物稀有度序列每次补充的项数。</summary>
     public const int RelicRarityBatchSize = 400;
@@ -125,6 +127,17 @@ public class CFCRacingMod {
                                 (s, value) => s.MassAuditionMode = value),
                             ModSettingsText.Literal("如启用，地图上将只有一条道路。")
                             )
+                        .AddToggle(
+                            "enable_rng_trace",
+                            ModSettingsText.Literal("记录随机轨迹"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod",
+                                ConfigSaveKey,
+                                SaveScope.Global,
+                                s => s.enableRngTrace,
+                                (s, value) => s.enableRngTrace = value),
+                            ModSettingsText.Literal("每局把关键随机派生点写入 race_trace_<开局时间>.json，赛后可直接比对两名选手在哪一点分叉。")
+                            )
                         .AddButton(
                             "sync_confirm_and_end_turn_hotkey",
                             ModSettingsText.Literal("同步快捷键"),
@@ -143,6 +156,29 @@ public class CFCRacingMod {
         });
         RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(evt => {
             Log.Info("Run started, filling relic rarity list...");
+            // RunStartedEvent 上拿不到 SerializableRun.StartTime，用当前时间做本局轨迹的唯一 key。
+            string traceKey = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+            using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
+                ConfigSave.Register(
+                    key: TraceSavePrefix + traceKey,
+                    fileName: $"race_trace_{traceKey}.json",
+                    scope: SaveScope.Profile,
+                    defaultFactory: () => new RaceTraceSave(),
+                    autoCreateIfMissing: true
+                );
+            }
+            RaceTrace.Writer = (key, snapshot) => {
+                string storeKey = TraceSavePrefix + key;
+                ConfigSave.Modify<RaceTraceSave>(storeKey, save => {
+                    save.seed = snapshot.seed;
+                    save.startTime = snapshot.startTime;
+                    save.truncated = snapshot.truncated;
+                    save.entries = snapshot.entries;
+                });
+                ConfigSave.Save(storeKey);
+            };
+            RaceTrace.Begin(traceKey, evt.RunState.Rng.StringSeed,
+                ConfigSave.Get<RaceConfigSave>(ConfigSaveKey).enableRngTrace);
             RunSave.Modify(evt.RunState, save => {
                 save.failedPatches = [..FailedPatches];
                 EnsureRelicRarityList(evt.RunState, save);
@@ -150,6 +186,9 @@ public class CFCRacingMod {
             Log.Info("Filled relic rarity list.");
         });
         RitsuLibFramework.SubscribeLifecycle<RunEndedEvent>(evt => {
+            // 收局先把随机轨迹落到 profile 文件，再做统计归档。
+            RaceTrace.Flush();
+            Log.Info($"[CFCRacingMod] 随机轨迹已写入 race_trace_{RaceTrace.CurrentKey}.json");
             RaceStatSave currentRunStatSave = ConfigSave.Get<RaceStatSave>(CurrentStatRunSaveKey);
             using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
                 ConfigSave.Register(
