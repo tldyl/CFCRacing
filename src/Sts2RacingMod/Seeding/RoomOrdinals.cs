@@ -34,6 +34,25 @@ public static class RoomOrdinals {
         return $"{roomType}|{Counter(save, roomType)}";
     }
 
+    /// <summary>记录本次进入房间的作用域（只在变化时写盘）。</summary>
+    public static void SetRoomScope(RunState runState, string scope) {
+        if (CFCRacingMod.RunSave.Get(runState).roomScope == scope) {
+            return;
+        }
+        CFCRacingMod.RunSave.Modify(runState, save => save.roomScope = scope);
+    }
+
+    /// <summary>
+    /// 卡牌奖励用的作用域：取「进入本房间时」记录的那个，而不是调用时刻现算的计数器。
+    ///
+    /// 因为 ExtraRewards（转经轮、白星这类额外掉牌）的 CardReward 是在 killed 递增之前创建的，
+    /// 而基础奖励是在之后创建的。如果各自现算作用域，同一房间内的多组奖励会落在不同 scope 上、
+    /// 各自从 0 开始，两个额外奖励就会拿到完全相同的序号（重复发同一组牌）。
+    /// </summary>
+    public static string CardRewardScope(RaceRunSave save, RoomType roomType) {
+        return string.IsNullOrEmpty(save.roomScope) ? Scope(save, roomType) : save.roomScope;
+    }
+
     /// <summary>读取当前序号但不推进。</summary>
     public static int Peek(RunState runState, string purpose, string scope) {
         Dictionary<string, RaceOrdinal>? map = CFCRacingMod.RunSave.Get(runState).ordinals;

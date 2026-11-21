@@ -42,8 +42,8 @@ public class CardCreationOptionsPatch {
         public static void Postfix(Player player, RoomType roomType, ref CardCreationOptions __result) {
             RunState runState = (RunState) player.RunState;
             RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
-            // 奖励生成时战斗已经算「结束」，对应计数器已经 +1，所以这里的作用域是「第 N 场之后」。
-            string scope = RoomOrdinals.Scope(runSave, roomType);
+            // 用「进入房间时」的作用域，同一房间内多组奖励（含额外掉牌）序号单调递增。
+            string scope = RoomOrdinals.CardRewardScope(runSave, roomType);
             int index = RoomOrdinals.Take(runState, "card.reward", scope);
             __result.WithRngOverride(RngSeeds.New(runState.Rng.Seed, "card.reward", scope, index));
         }

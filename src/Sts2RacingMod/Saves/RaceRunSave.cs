@@ -27,6 +27,9 @@ public class RaceRunSave {
     // 每个 purpose 在「当前作用域」内已经用到第几个序号。作用域变化（换房间）时自动归零。
     // 只保留每个 purpose 的一条记录，所以大小固定，不会随局内进度增长。
     public Dictionary<string, RaceOrdinal> ordinals { get; set; } = new(StringComparer.Ordinal);
+    // 进入当前房间时的作用域。同一房间内所有卡牌奖励共用它，
+    // 避免「额外奖励在计数器递增前创建、基础奖励在之后创建」导致序号从 0 重来。
+    public string roomScope { get; set; } = "";
 }
 
 /// <summary>某个 purpose 的序号状态：作用域标识 + 已用次数。</summary>

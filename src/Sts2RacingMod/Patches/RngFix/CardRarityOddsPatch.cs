@@ -85,6 +85,9 @@ public class CardRarityOddsPatch {
             }
             // 作用域 = 房型 + 该房型的计数器（进入时尚未递增，所以是「第 N 场」这一侧）。
             string scope = RoomOrdinals.Scope(CFCRacingMod.RunSave.Get(state), __instance.RoomType);
+            // 记下来给本房间内的卡牌奖励用：同一房间内所有 CardReward 共享这个作用域，
+            // 序号才能单调递增（否则额外奖励/基础奖励各自从 0 开始，可能撞成同一组牌）。
+            RoomOrdinals.SetRoomScope(state, scope);
 
             ulong seed = state.Rng.Seed;
             ulong rewardsSeed = RngSeeds.Derive(seed, "rewards.generic", scope);
