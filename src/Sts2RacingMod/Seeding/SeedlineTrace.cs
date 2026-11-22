@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 
 namespace Sts2RacingMod.Sts2RacingMod.Seeding;
 
@@ -51,6 +52,21 @@ public static class SeedlineTrace {
         if (addressRandomType != null) {
             return addressRandomType;
         }
+        // 优先走游戏自己的 mod 列表：它能区分「没装」「装了但加载失败/被禁用」
+        try {
+            foreach (Mod mod in ModManager.Mods) {
+                foreach (Assembly assembly in mod.assemblies) {
+                    Type? type = assembly.GetType(AddressRandomTypeName);
+                    if (type != null) {
+                        addressRandomType = type;
+                        return type;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.Warn($"[CFCRacingMod] 遍历 mod 程序集失败：{e.Message}");
+        }
+        // 兜底：已加载程序集
         try {
             Assembly? assembly = AppDomain.CurrentDomain.GetAssemblies()
                 .FirstOrDefault(a => string.Equals(a.GetName().Name, SeedlineAssembly, StringComparison.Ordinal));
@@ -59,6 +75,43 @@ public static class SeedlineTrace {
             Log.Warn($"[CFCRacingMod] 查找 Seedline 程序集失败：{e.Message}");
         }
         return addressRandomType;
+    }
+
+    /// <summary>
+    /// 输出一次探测结果。主机菜单就绪时调用，让玩家/赛事方一眼看出是
+    /// 「没装 Seedline」还是「装了但没加载成功」还是「加载了但类型对不上」。
+    /// </summary>
+    public static void ReportStatus() {
+        try {
+            Mod? seedline = ModManager.Mods.FirstOrDefault(m =>
+                string.Equals(m.manifest?.id, SeedlineAssembly, StringComparison.OrdinalIgnoreCase) ||
+                m.assemblies.Any(a => string.Equals(a.GetName().Name, SeedlineAssembly, StringComparison.Ordinal)));
+            if (seedline == null) {
+                Log.Info($"[CFCRacingMod] 未检测到 Seedline。当前 mod 列表：{DescribeMods()}");
+                return;
+            }
+            Type? type = AddressRandomType();
+            if (type == null) {
+                Log.Warn($"[CFCRacingMod] 发现 Seedline（state={seedline.state}，程序集 {seedline.assemblies.Count} 个）" +
+                         $"但找不到 Seedline.AddressRandom；若 state 不是 Loaded，请看 Seedline 自己的报错。mod 列表：{DescribeMods()}");
+                return;
+            }
+            MethodInfo? sample = AccessTools.Method(type, "Sample");
+            Log.Info($"[CFCRacingMod] 检测到 Seedline {(seedline.version?.ToString() ?? "?")}（state={seedline.state}），" +
+                     $"AddressRandom.Sample {(sample != null ? "已找到" : "未找到")}。");
+        } catch (Exception e) {
+            Log.Warn($"[CFCRacingMod] 探测 Seedline 失败：{e.Message}");
+        }
+    }
+
+    private static string DescribeMods() {
+        try {
+            return string.Join(", ", ModManager.Mods
+                .Select(m => $"{m.manifest?.id ?? "?"}({m.state})")
+                .OrderBy(text => text, StringComparer.OrdinalIgnoreCase));
+        } catch {
+            return "?";
+        }
     }
 
     /// <summary>

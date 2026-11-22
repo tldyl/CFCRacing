@@ -30,6 +30,9 @@ public class CFCRacingMod {
     /// 未能成功挂载的 Harmony 补丁（类型全名）。非空表示本局 RNG 一致性无保障，会写入存档并在日志中告警。
     /// </summary>
     public static readonly List<string> FailedPatches = [];
+
+    /// <summary>本 mod 的 Harmony 实例，供运行期补挂（例如 Seedline 观测）使用。</summary>
+    public static Harmony Harmony { get; private set; } = null!;
     
     public const string RunSaveKey = "RunSave";
     public const string SLSaveKey = "SLSave";
@@ -44,7 +47,8 @@ public class CFCRacingMod {
     public const int RelicRarityBatchSize = 400;
     
     public static void initialize() {
-        Harmony harmony = new Harmony("CFCRacingMod");
+        Harmony = new Harmony("CFCRacingMod");
+        Harmony harmony = Harmony;
         // 逐个补丁类挂载：单个补丁因游戏版本漂移解析失败时，不让整个 mod 起不来。
         // 失败项会记录到 FailedPatches，并在开局写入存档 + 日志告警（绝不静默降级）。
         Type[] patchTypes = typeof(CFCRacingMod).Assembly.GetTypes()
