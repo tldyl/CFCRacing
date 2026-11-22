@@ -20,6 +20,9 @@ public class CardCreationOptionsPatch {
         }
 
         internal static void Apply(CardCreationOptions result) {
+            if (Determinism.Delegated) {
+                return;
+            }
             RunState runState = RunManager.Instance.DebugOnlyGetState();
             RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
             RoomType roomType = runState.CurrentRoom.RoomType;
@@ -40,6 +43,9 @@ public class CardCreationOptionsPatch {
     [HarmonyPatch(typeof(CardCreationOptions), nameof(CardCreationOptions.ForRoom))]
     public static class PatchForRoom {
         public static void Postfix(Player player, RoomType roomType, ref CardCreationOptions __result) {
+            if (Determinism.Delegated) {
+                return;
+            }
             RunState runState = (RunState) player.RunState;
             RaceRunSave runSave = CFCRacingMod.RunSave.Get(runState);
             // 用「进入房间时」的作用域，同一房间内多组奖励（含额外掉牌）序号单调递增。

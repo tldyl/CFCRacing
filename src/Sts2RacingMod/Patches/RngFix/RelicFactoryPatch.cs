@@ -20,6 +20,9 @@ public class RelicFactoryPatch {
     [HarmonyPatch(typeof(RelicFactory), "RollRarity", typeof(Rng))]
     public static class PatchRollRarity1 {
         public static bool Prefix(Rng rng, ref RelicRarity __result) {
+            if (Determinism.Delegated) {
+                return true;
+            }
             RunState runState = RunManager.Instance.DebugOnlyGetState();
             if (RelicSupply.Enabled) {
                 __result = RelicSupply.RollRarity(runState, runState.CurrentRoom.RoomType);
@@ -44,7 +47,7 @@ public class RelicFactoryPatch {
         [typeof(Player), typeof(RelicRarity), typeof(Func<RelicModel, bool>)])]
     public static class PatchPullNextRelicFromFront {
         public static bool Prefix(Player player, RelicRarity rarity, Func<RelicModel, bool>? filter, ref RelicModel __result) {
-            if (!RelicSupply.Enabled) {
+            if (Determinism.Delegated || !RelicSupply.Enabled) {
                 return true;
             }
             RelicModel? relic = RelicSupply.Draw(player, ((RunState) player.RunState).CurrentRoom.RoomType, rarity, filter);
@@ -62,7 +65,7 @@ public class RelicFactoryPatch {
         [typeof(Player), typeof(RelicRarity), typeof(Func<RelicModel, bool>)])]
     public static class PatchPullNextRelicFromBack {
         public static bool Prefix(Player player, RelicRarity rarity, Func<RelicModel, bool>? filter, ref RelicModel __result) {
-            if (!RelicSupply.Enabled) {
+            if (Determinism.Delegated || !RelicSupply.Enabled) {
                 return true;
             }
             RelicModel? relic = RelicSupply.Draw(player, ((RunState) player.RunState).CurrentRoom.RoomType, rarity, filter);
@@ -79,7 +82,7 @@ public class RelicFactoryPatch {
     [HarmonyPatch(typeof(Player), "AddRelicInternal")]
     public static class PatchAddRelicInternal {
         public static void Postfix(Player __instance, RelicModel relic) {
-            if (!RelicSupply.Enabled) {
+            if (Determinism.Delegated || !RelicSupply.Enabled) {
                 return;
             }
             if (__instance.RunState is RunState runState) {

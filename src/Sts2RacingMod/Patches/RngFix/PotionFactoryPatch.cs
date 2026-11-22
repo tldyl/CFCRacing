@@ -17,7 +17,7 @@ public class PotionFactoryPatch {
     [HarmonyPatch(typeof(PotionFactory), "CreateRandomPotions")]
     public static class PatchCreateRandomPotions {
         public static void Prefix(IEnumerable<PotionModel> options, int count, ref Rng rng) {
-            if (count <= 0) {
+            if (Determinism.Delegated || count <= 0) {
                 return;
             }
             RunState runState = RunManager.Instance.DebugOnlyGetState();
@@ -27,7 +27,7 @@ public class PotionFactoryPatch {
         }
 
         public static void Postfix(int count) {
-            if (count <= 0) {
+            if (Determinism.Delegated || count <= 0) {
                 return;
             }
             RunState runState = RunManager.Instance.DebugOnlyGetState();

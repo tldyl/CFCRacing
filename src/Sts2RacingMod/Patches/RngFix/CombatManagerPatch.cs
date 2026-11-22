@@ -12,6 +12,9 @@ namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
 [HarmonyPatch(typeof(CombatManager), "SetUpCombat")]
 public static class CombatManagerPatch {
     public static void Prefix(CombatState state) {
+        if (Determinism.Delegated) {
+            return;
+        }
         if (state?.RunState is RunState runState) {
             CombatScope.Rebuild(runState);
         }

@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
+using Sts2RacingMod.Sts2RacingMod.Seeding;
 
 namespace Sts2RacingMod.Sts2RacingMod.Patches.RngFix;
 
@@ -19,6 +20,9 @@ public class PlayerPatch {
     [HarmonyPatch(typeof(Player), nameof(Player.PopulateCombatState))]
     public static class PatchPopulateCombatState {
         public static void Prefix(Player __instance, ref Rng rng, CombatState state) {
+            if (Determinism.Delegated) {
+                return;
+            }
             if (state.RunState is RunState runState) {
                 rng = runState.Rng.Shuffle;
             }

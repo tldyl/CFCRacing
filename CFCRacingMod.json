@@ -3,7 +3,7 @@
   "name": "猫粮杯竞速比赛专用mod-测试分支",
   "author": "Temple9",
   "description": "",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "has_pck": true,
   "has_dll": true,
   "dependencies": [

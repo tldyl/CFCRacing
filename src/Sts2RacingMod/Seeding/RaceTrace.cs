@@ -70,6 +70,15 @@ public static class RaceTrace {
         }
     }
 
+    /// <summary>
+    /// 记录一次 Seedline 的随机采样。
+    /// address 的完整 key 放进 scope（截断），attempt 放进 ordinals，采样值放进 seed ——
+    /// 比对脚本按 purpose 分组、按 (scope, ordinals) 配对即可，无需改动。
+    /// </summary>
+    public static void RecordSeedline(string purpose, string addressKey, long attempt, ulong value) {
+        Record(purpose, SeedlineTrace.ClampScope(addressKey), [attempt], value);
+    }
+
     /// <summary>把当前累积的轨迹交给写盘委托。</summary>
     public static void Flush() {
         if (currentKey.Length == 0 || Entries.Count == 0 || Writer == null) {

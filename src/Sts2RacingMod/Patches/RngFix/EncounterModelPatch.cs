@@ -13,6 +13,9 @@ public class EncounterModelPatch {
     public static class PatchGenerateMonstersWithSlots {
         public static void Prefix(EncounterModel __instance, IRunState runState) {
             __instance.AssertMutable();
+            if (Determinism.Delegated) {
+                return;
+            }
             if (runState is not RunState state) {
                 return;
             }

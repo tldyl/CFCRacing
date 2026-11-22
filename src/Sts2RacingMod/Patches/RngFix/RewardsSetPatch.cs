@@ -36,6 +36,9 @@ public class RewardsSetPatch {
     /// Rng 实例，天然得到与首发不同的一组。
     /// </summary>
     private static void Fill(RewardsSet rewardsSet, RoomType roomType) {
+        if (Determinism.Delegated) {
+            return;
+        }
         Player player = rewardsSet.Player;
         if (player.RunState is not RunState runState) {
             return;

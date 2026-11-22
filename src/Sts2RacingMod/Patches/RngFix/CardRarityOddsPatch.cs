@@ -16,6 +16,9 @@ public class CardRarityOddsPatch {
     [HarmonyPatch(typeof(CardRarityOdds), nameof(CardRarityOdds.Roll))]
     public static class PatchRoll {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType type) {
+            if (Determinism.Delegated) {
+                return;
+            }
             RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             float replacedValue = type switch {
                 CardRarityOddsType.RegularEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).monsterRarityOdds,
@@ -28,6 +31,9 @@ public class CardRarityOddsPatch {
         }
 
         public static void Postfix(CardRarityOdds __instance, CardRarityOddsType type, CardRarity __result) {
+            if (Determinism.Delegated) {
+                return;
+            }
             RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             runSave.Modify(RunManager.Instance.DebugOnlyGetState(), save => {
                 if (__result == CardRarity.Rare) {
@@ -80,6 +86,9 @@ public class CardRarityOddsPatch {
     [HarmonyPatch(typeof(AbstractRoom), "Enter")]
     public static class PatchEnterRoom {
         public static void Prefix(AbstractRoom __instance, IRunState? runState, bool isRestoringRoomStackBase) {
+            if (Determinism.Delegated) {
+                return;
+            }
             if (runState is not RunState state) {
                 return;
             }
@@ -116,6 +125,9 @@ public class CardRarityOddsPatch {
     [HarmonyPatch(typeof(CardRarityOdds), "RollWithoutChangingFutureOdds", [typeof(CardRarityOddsType), typeof(Rng)])]
     public static class PatchRollWithoutChangingFutureOdds1 {
         public static void Prefix(CardRarityOdds __instance, CardRarityOddsType oddsType) {
+            if (Determinism.Delegated) {
+                return;
+            }
             RunSavedData<RaceRunSave> runSave = CFCRacingMod.RunSave;
             float replacedValue = oddsType switch {
                 CardRarityOddsType.RegularEncounter => runSave.Get(RunManager.Instance.DebugOnlyGetState()).monsterRarityOdds,

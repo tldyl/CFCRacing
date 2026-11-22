@@ -66,6 +66,11 @@ public class CFCRacingMod {
             Log.Info($"[CFCRacingMod] {patchTypes.Length} 个补丁类全部挂载成功。");
         }
 
+        // 随机控制归属：装了 Seedline 时强制交给它，本 mod 的 RNG 补丁全部短路。
+        // 现在先判定一次；Seedline 可能比本 mod 晚加载，开新局时会再判定一次。
+        Determinism.Refresh();
+        SeedlineTrace.TryAttach(harmony);
+
         ScriptManagerBridge.LookupScriptsInAssembly(typeof(CFCRacingMod).Assembly);
 
         using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
@@ -161,6 +166,17 @@ public class CFCRacingMod {
                                 (s, value) => s.deterministicRelics = value),
                             ModSettingsText.Literal("开启后遗物的稀有度与身份按「战斗奖励/宝箱/商店/事件」分别排队，不同路线的第 N 个宝箱会拿到同一件。关闭则退回原版遗物袋。")
                             )
+                        .AddToggle(
+                            "delegate_determinism",
+                            ModSettingsText.Literal("随机控制交给 Seedline"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod",
+                                ConfigSaveKey,
+                                SaveScope.Global,
+                                s => s.delegateDeterminismToSeedline,
+                                (s, value) => s.delegateDeterminismToSeedline = value),
+                            ModSettingsText.Literal("检测到 Seedline 时自动生效（两套重播种不能同时介入）。届时本 mod 只保留赛事侧与随机轨迹观测，随机数一致性由 Seedline 负责。")
+                            )
                         .AddButton(
                             "sync_confirm_and_end_turn_hotkey",
                             ModSettingsText.Literal("同步快捷键"),
@@ -179,6 +195,10 @@ public class CFCRacingMod {
         });
         RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(evt => {
             Log.Info("Run started, filling relic rarity list...");
+            // Seedline 可能在本 mod 之后加载，开新局时再判定一次随机控制归属并补挂观测。
+            Determinism.Refresh();
+            SeedlineTrace.ResetCounters();
+            SeedlineTrace.TryAttach(harmony);
             // RunStartedEvent 上拿不到 SerializableRun.StartTime，用当前时间做本局轨迹的唯一 key。
             string traceKey = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
             using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {

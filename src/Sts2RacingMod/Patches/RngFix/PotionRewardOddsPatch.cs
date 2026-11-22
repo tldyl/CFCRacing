@@ -19,6 +19,9 @@ public class PotionRewardOddsPatch {
     [HarmonyPatch(typeof(PotionRewardOdds), nameof(PotionRewardOdds.Roll))]
     public static class PatchRoll {
         public static void Prefix(PotionRewardOdds __instance, Player player, RoomType roomType) {
+            if (Determinism.Delegated) {
+                return;
+            }
             if (player.RunState is not RunState runState) {
                 return;
             }
