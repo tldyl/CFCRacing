@@ -19,4 +19,6 @@ public class RaceEnvironment {
     public int playerCount { get; set; }
     /// <summary>解锁内容摘要（数量），用于发现「一方解锁更多内容」这种合法歪种来源。</summary>
     public string unlocks { get; set; } = "";
+    /// <summary>旧存档缺失时为 null，不推断其时序配置。</summary>
+    public bool? normalizeFpsTiming { get; set; }
 }

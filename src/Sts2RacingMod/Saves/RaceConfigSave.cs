@@ -1,5 +1,7 @@
 namespace Sts2RacingMod.Sts2RacingMod.Saves;
 public class RaceConfigSave {
+    /// <summary>统一战斗等待与牌堆动画节奏，减少帧率差异。默认开启。</summary>
+    public bool normalizeFpsTiming { get; set; } = true;
     public bool MassAuditionMode { get; set; }
     /// <summary>是否记录随机轨迹（赛后可比对两名选手是否在某一点分叉）。默认开启。</summary>
     public bool enableRngTrace { get; set; } = true;

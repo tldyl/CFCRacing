@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using Sts2RacingMod.Sts2RacingMod.Patches;
+using Sts2RacingMod.Sts2RacingMod.Patches.Timing;
 using Sts2RacingMod.Sts2RacingMod.Saves;
 using Sts2RacingMod.Sts2RacingMod.Seeding;
 using STS2RitsuLib;
@@ -63,13 +64,6 @@ public class CFCRacingMod {
                 Log.Error($"[CFCRacingMod] 补丁挂载失败 {patchType.FullName}: {e.Message}");
             }
         }
-        if (FailedPatches.Count > 0) {
-            Log.Error($"[CFCRacingMod] 有 {FailedPatches.Count} 个补丁未生效，本局随机数一致性无保障：" +
-                      string.Join(", ", FailedPatches));
-        } else {
-            Log.Info($"[CFCRacingMod] {patchTypes.Length} 个补丁类全部挂载成功。");
-        }
-
         // 随机控制归属：装了 Seedline 时强制交给它，本 mod 的 RNG 补丁全部短路。
         // 现在先判定一次；Seedline 可能比本 mod 晚加载，开新局时会再判定一次。
         Determinism.Refresh();
@@ -119,6 +113,12 @@ public class CFCRacingMod {
                 autoCreateIfMissing: true
             );
         }
+        TimingPatches.InstallAll();
+        if (FailedPatches.Count > 0) {
+            Log.Error($"[CFCRacingMod] 有 {FailedPatches.Count} 个补丁未生效：" + string.Join(", ", FailedPatches));
+        } else {
+            Log.Info($"[CFCRacingMod] {patchTypes.Length} 个常规补丁类及 5 个时序功能全部挂载成功。FailedPatches=0");
+        }
         RitsuLibFramework.RegisterModSettings("CFCRacingMod", page => {
             page
                 .WithTitle(ModSettingsText.Literal("猫粮杯竞速比赛专用mod"))
@@ -126,6 +126,14 @@ public class CFCRacingMod {
                 .AddSection("general", section => {
                     section
                         .WithTitle(ModSettingsText.Literal("通用"))
+                        .AddToggle(
+                            "normalize_fps_timing",
+                            ModSettingsText.Literal("统一战斗时序"),
+                            new ModSettingsValueBinding<RaceConfigSave, bool>(
+                                "CFCRacingMod", ConfigSaveKey, SaveScope.Global,
+                                s => s.normalizeFpsTiming,
+                                (s, value) => s.normalizeFpsTiming = value),
+                            ModSettingsText.Literal("默认开启，减少帧率对战斗等待和抽牌节奏的影响。关闭后新操作使用原版时序，已开始的操作正常收尾。"))
                         .AddToggle(
                             "mass_audition_mode",
                             ModSettingsText.Literal("海选模式"),

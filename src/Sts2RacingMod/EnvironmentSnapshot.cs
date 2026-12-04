@@ -74,7 +74,8 @@ public static class EnvironmentSnapshot {
             customGame = runState.IsCustomGame,
             gameMode = runState.GameMode.ToString(),
             playerCount = runState.Players.Count,
-            unlocks = unlocks
+            unlocks = unlocks,
+            normalizeFpsTiming = CFCRacingMod.ConfigSave.Get<RaceConfigSave>(CFCRacingMod.ConfigSaveKey).normalizeFpsTiming
         };
     }
 
@@ -117,6 +118,9 @@ public static class EnvironmentSnapshot {
             }
             if (recorded.unlocks != current.unlocks) {
                 diffs.Add($"unlocks {recorded.unlocks} -> {current.unlocks}");
+            }
+            if (recorded.normalizeFpsTiming.HasValue && recorded.normalizeFpsTiming != current.normalizeFpsTiming) {
+                diffs.Add($"normalizeFpsTiming {recorded.normalizeFpsTiming} -> {current.normalizeFpsTiming}");
             }
             if (diffs.Count > 0) {
                 Log.Error("[CFCRacingMod] 运行环境与开局时不一致，本局随机结果不能直接与对手比较：" + string.Join("; ", diffs));
