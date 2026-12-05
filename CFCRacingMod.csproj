@@ -97,6 +97,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="experiments/**/*.cs;tests/**/*.cs" />
     <None Include="$(MSBuildProjectName)\**" />
     <None Include="images\**" />
     <None Include="project.godot" />
@@ -115,7 +116,7 @@
     <Content Include="CFCRacingMod\localization\zhs\relics.json" />
   </ItemGroup>
   
-  <Target Name="CopyToModsFolderOnBuild" AfterTargets="AfterBuild">
+  <Target Name="CopyToModsFolderOnBuild" AfterTargets="AfterBuild" Condition="'$(DeployToGame)' != 'false'">
     <Message Text="Copying .dll and manifest to mods folder." Importance="high" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(Sts2Path)/mods/$(MSBuildProjectName)/" />
     <Copy SourceFiles="$(MSBuildProjectName).json" DestinationFolder="$(Sts2Path)/mods/$(MSBuildProjectName)/" />
