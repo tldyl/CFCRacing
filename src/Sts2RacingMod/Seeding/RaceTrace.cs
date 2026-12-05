@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Runs;
 using Sts2RacingMod.Sts2RacingMod.Saves;
@@ -58,12 +59,19 @@ public static class RaceTrace {
     }
 
     public static bool IsValid(string key, string seed, string build, RaceTraceSave? saved) {
-        if (key.Length == 0 || saved == null || saved.startTime != key || saved.seed != seed || saved.build != build ||
+        if (key.Length == 0 || string.IsNullOrWhiteSpace(seed) || string.IsNullOrWhiteSpace(build) ||
+            Regex.IsMatch(build, "(^|/)unknown(/|$)", RegexOptions.IgnoreCase) ||
+            saved == null || saved.startTime != key || saved.seed != seed || saved.build != build ||
             saved.entries == null || saved.entries.Count > MaxEntries) {
             return false;
         }
         for (int i = 0; i < saved.entries.Count; i++) {
-            if (saved.entries[i] == null || saved.entries[i].seq != i) {
+            RaceTraceEntry? entry = saved.entries[i];
+            // 与比对脚本保持同一条目格式，损坏的内容不能在读档时被改写。
+            if (entry == null || entry.seq != i || string.IsNullOrWhiteSpace(entry.purpose) ||
+                entry.scope == null || entry.ordinals == null || entry.seed == null ||
+                !Regex.IsMatch(entry.ordinals, @"\A(?:-?[0-9]+(?:,-?[0-9]+)*)?\z") ||
+                !Regex.IsMatch(entry.seed, @"\A0[xX][0-9a-fA-F]{16}\z")) {
                 return false;
             }
         }
@@ -71,10 +79,11 @@ public static class RaceTrace {
     }
 
     /// <summary>离开本局前落盘并解绑，菜单或下一局的采样不能写进旧轨迹。</summary>
-    public static void End() {
-        Flush();
+    public static bool End() {
+        bool written = Flush();
         Begin("", "", false);
         Writer = null;
+        return written;
     }
 
     /// <summary>记录中断后，保留的前缀必须显式标为不完整。</summary>
@@ -120,6 +129,7 @@ public static class RaceTrace {
 
     /// <summary>把当前累积的轨迹交给写盘委托。</summary>
     public static bool Flush() {
+        RaceTraceFile.RetryPendingTruncations();
         if (!enabled || currentKey.Length == 0 || Writer == null) {
             return false;
         }

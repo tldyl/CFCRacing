@@ -222,10 +222,8 @@ $clipped = @(@($leftTrace.entries) + @($rightTrace.entries) | Where-Object {
     $_.scope.Length -eq 257 -and $_.scope.StartsWith('["') -and $_.scope.EndsWith([string][char]0x2026)
 }).Count -gt 0
 $incompleteReasons = @(
-    if (Test-Path -LiteralPath ($leftPath + '.stopped')) { '左侧曾停止记录（存在 .stopped 标记）' }
-    if (Test-Path -LiteralPath ($rightPath + '.stopped')) { '右侧曾停止记录（存在 .stopped 标记）' }
-    if ($leftTrace.truncated) { '左侧条目数量已截断（truncated=true）' }
-    if ($rightTrace.truncated) { '右侧条目数量已截断（truncated=true）' }
+    if ($leftTrace.truncated) { '左侧轨迹不完整（truncated=true）' }
+    if ($rightTrace.truncated) { '右侧轨迹不完整（truncated=true）' }
     if ($clipped) { '含旧版裁短的 Seedline 地址，无法可靠配对' }
 )
 $verdict = if ($incompleteReasons.Count -gt 0) { 'INCONCLUSIVE_TRUNCATED' }

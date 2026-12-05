@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
@@ -36,11 +37,22 @@ try {
     CFCRacingMod.FinishTrace();
     Check(Read(keyA).entries.Select(e => e.seq).SequenceEqual(Enumerable.Range(0, 4)), "Resume continues contiguous seq numbering");
     Check(EntryJson(keyA).Take(3).SequenceEqual(prefixEntries), "Append preserves every prefix entry's JSON");
+    Check(RaceTrace.CurrentKey == "" && RaceTrace.Writer == null, "Finishing immediately unbinds the completed trace");
+    Check(Log.Messages[^1].Contains($"race_trace_{keyA}.json"), "Finish logs the captured key after unbinding");
+    byte[] completedBytes = File.ReadAllBytes(pathA);
+    int completedLogs = Log.Messages.Count;
+    CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, false);
+    RaceTrace.Record("end-screen", "", [], 0);
+    CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, true);
+    CFCRacingMod.FinishTrace();
     RaceTraceLifecyclePatch.Leave.Prefix();
+    Check(File.ReadAllBytes(pathA).SequenceEqual(completedBytes) && !Read(keyA).truncated,
+        "End-screen toggles, sampling, repeated finish and cleanup cannot truncate or rewrite a completed run");
+    Check(Log.Messages.Count == completedLogs, "Repeated finish does not claim another write");
 
     // A same-session reload must observe new disk content, not a registration cache.
     RaceTraceSave edited = Read(keyA);
-    edited.entries.Add(new RaceTraceEntry { seq = 4, purpose = "disk-change" });
+    edited.entries.Add(new RaceTraceEntry { seq = 4, purpose = "disk-change", seed = "0x0000000000000001" });
     File.WriteAllText(pathA, JsonSerializer.Serialize(edited));
     runA = Reload(savedRunA);
     Check(RaceTrace.Snapshot.Count == 5 && RaceTrace.Snapshot[^1].purpose == "disk-change", "Reload reads disk, not stale registered data");
@@ -77,6 +89,26 @@ try {
         RaceTraceSave invalid = Valid();
         invalidate(invalid);
         invalidFiles.Add(JsonSerializer.Serialize(invalid));
+    }
+    RaceTraceEntry ValidEntry() => new() { seq = 0, purpose = "card.reward", seed = "0x0000000000000001" };
+    foreach (Action<RaceTraceEntry> invalidate in new Action<RaceTraceEntry>[] {
+        e => e.purpose = null!, e => e.purpose = "", e => e.purpose = " ", e => e.scope = null!,
+        e => e.ordinals = null!, e => e.ordinals = "1#2", e => e.ordinals = "1\n", e => e.ordinals = "\u0660",
+        e => e.seed = null!, e => e.seed = "not-a-seed", e => e.seed += "\n"
+    }) {
+        RaceTraceSave invalid = Valid();
+        invalid.entries = [ValidEntry()];
+        invalidate(invalid.entries[0]);
+        invalidFiles.Add(JsonSerializer.Serialize(invalid));
+    }
+    foreach (string field in new[] { "purpose", "scope", "ordinals", "seed" }) {
+        RaceTraceSave invalid = Valid();
+        invalid.entries = [ValidEntry()];
+        JsonObject json = JsonSerializer.SerializeToNode(invalid)!.AsObject();
+        json["entries"]![0]!.AsObject().Remove(field);
+        invalidFiles.Add(json.ToJsonString());
+        json["entries"]![0]![field] = 123;
+        invalidFiles.Add(json.ToJsonString());
     }
     foreach (bool enabled in new[] { true, false }) {
         CFCRacingMod.Config.enableRngTrace = enabled;
@@ -124,8 +156,8 @@ try {
     RaceTrace.Record("before-disable", "", [], 0);
     CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, false);
     byte[] stoppedPrefix = File.ReadAllBytes(TracePath(toggleKey));
-    Check(File.Exists(TracePath(toggleKey) + ".stopped") && Read(toggleKey) is { truncated: true, entries.Count: 1 },
-        "Disable preserves an explicitly truncated prefix and persists stop marker");
+    Check(Read(toggleKey) is { truncated: true, entries.Count: 1 },
+        "Disable preserves an explicitly truncated prefix in the JSON itself");
     RaceTrace.Record("gap", "", [], 0);
     CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, true);
     RaceTrace.Record("after-gap", "", [], 0);
@@ -137,14 +169,83 @@ try {
     string disabledLoadKey = Key(disabledLoad);
     RaceTrace.Record("before-load", "", [], 0);
     RaceTraceLifecyclePatch.Leave.Prefix();
-    byte[] disabledLoadBytes = File.ReadAllBytes(TracePath(disabledLoadKey));
+    RaceTraceSave disabledLoadPrefix = Read(disabledLoadKey);
     CFCRacingMod.Config.enableRngTrace = false;
     Resume(new RunState(), disabledLoadKey);
-    Check(RaceTrace.CurrentKey == "" && File.ReadAllBytes(TracePath(disabledLoadKey)).SequenceEqual(disabledLoadBytes), "Disabled resume does not bind or rewrite the trace");
+    disabledLoadPrefix.truncated = true;
+    Check(RaceTrace.CurrentKey == "" && RaceTrace.Writer == null &&
+        JsonSerializer.Serialize(Read(disabledLoadKey)) == JsonSerializer.Serialize(disabledLoadPrefix),
+        "Disabled resume marks only the validated JSON's truncated flag without binding or losing its prefix");
+    byte[] disabledLoadBytes = File.ReadAllBytes(TracePath(disabledLoadKey));
+    // A submission contains only this JSON, with no companion files.
+    string submission = Path.Combine(root, "submitted.json");
+    File.Copy(TracePath(disabledLoadKey), submission);
+    Check(JsonSerializer.Deserialize<RaceTraceSave>(File.ReadAllText(submission))!.truncated,
+        "A file-only submission retains the incomplete-trace flag");
     CFCRacingMod.Config.enableRngTrace = true;
     Resume(new RunState(), disabledLoadKey);
-    Check(RaceTrace.CurrentKey == "", "Stop marker survives discarding the disabled run state");
-    Console.WriteLine("PASS: disabled starts/resumes, no empty end log, and permanent gap rejection");
+    RaceTrace.Record("after-disabled-load", "", [], 0);
+    Check(!RaceTrace.IsRecording, "An older save cannot resume sampling after a disabled load");
+    RaceTraceLifecyclePatch.Leave.Prefix();
+    Check(File.ReadAllBytes(TracePath(disabledLoadKey)).SequenceEqual(disabledLoadBytes),
+        "Reloading with tracing enabled cannot append to the truncated prefix");
+    Check(!Directory.EnumerateFiles(root, "*.stopped", SearchOption.AllDirectories).Any(), "Stopping never creates sidecar files");
+    Console.WriteLine("PASS: completed-run sealing, self-contained truncation, disabled starts/resumes, and permanent gap rejection");
+
+    foreach (bool disabledResume in new[] { false, true }) {
+        RunState lockedRun = Start();
+        string lockedKey = Key(lockedRun), lockedPath = TracePath(lockedKey);
+        RaceTrace.Record("persisted-prefix", "", [], 0);
+        RaceTrace.Flush();
+        byte[] beforeLock = File.ReadAllBytes(lockedPath);
+        if (disabledResume) RaceTraceLifecyclePatch.Leave.Prefix();
+        else RaceTrace.Record("buffered-prefix", "", [], 1);
+        using (FileStream locked = new(lockedPath, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+            if (disabledResume) {
+                CFCRacingMod.Config.enableRngTrace = false;
+                Resume(new RunState(), lockedKey);
+            } else CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, false);
+            Check(RaceTrace.CurrentKey == "" && File.ReadAllBytes(lockedPath).SequenceEqual(beforeLock),
+                "A failed stop write preserves disk bytes and unbinds recording");
+            CFCRacingMod.Config.enableRngTrace = true;
+            Resume(new RunState(), lockedKey);
+            RaceTrace.Record("gap", "", [], 2);
+            Check(!RaceTrace.IsRecording, "A pending stop prevents same-file resume while locked");
+        }
+        // A profile change must still retry against the captured original path.
+        ProfileManager.Instance.Switch(2);
+        ProfileManager.Instance.Switch(1);
+        RaceTraceSave retried = Read(lockedKey);
+        Check(retried.truncated && retried.entries.Count == (disabledResume ? 1 : 2),
+            "Unlocked stop retry retains the full recorded prefix and marks it incomplete");
+        Resume(new RunState(), lockedKey);
+        RaceTrace.Record("after-gap", "", [], 3);
+        RaceTraceLifecyclePatch.Leave.Prefix();
+        Check(Read(lockedKey).entries.Count == retried.entries.Count, "A retried stop never stitches across the gap");
+    }
+
+    RunState pendingRun = Start();
+    string pendingKey = Key(pendingRun), pendingPath = TracePath(pendingKey);
+    RaceTrace.Record("original", "", [], 0);
+    RaceTrace.Flush();
+    RaceTraceSave changedDisk = Read(pendingKey);
+    using (FileStream locked = new(pendingPath, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+        CFCRacingMod.SetTraceEnabled(CFCRacingMod.Config, false);
+    }
+    foreach (string? invalid in new string?[] { null, "{", "{}" }) {
+        if (invalid == null) File.Delete(pendingPath); else File.WriteAllText(pendingPath, invalid);
+        var beforeRetry = DiskSnapshot();
+        RaceTrace.Flush();
+        Check(SameDisk(beforeRetry), "Pending truncation retry cannot create or overwrite a missing/corrupt file");
+    }
+    changedDisk.entries[0].scope = "changed-on-disk";
+    File.WriteAllText(pendingPath, JsonSerializer.Serialize(changedDisk));
+    int retryLogs = Log.Messages.Count;
+    CFCRacingMod.FinishTrace();
+    Check(Read(pendingKey).truncated && Read(pendingKey).entries[0].scope == "changed-on-disk",
+        "Retry marks newly read valid contents instead of overwriting them with a stale snapshot");
+    Check(Log.Messages.Count == retryLogs, "Retrying an unbound file does not log a completed run or an empty key");
+    Console.WriteLine("PASS: failed-stop retries, resume blocking, profile-safe paths, and fresh disk validation");
 
     RunState sampling = Start();
     string samplingKey = Key(sampling);

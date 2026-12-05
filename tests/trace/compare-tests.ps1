@@ -13,18 +13,15 @@ function Trace($entries = @((Entry))) {
     @{ seed = 'RUN'; build = 'BUILD/1.2.1'; truncated = $false; entries = @($entries) }
 }
 function Check($left, $right, [string]$verdict, [string[]]$options = @(), [int]$identical = -1,
-    [string[]]$reasonContains = @(), [int]$onlyLeft = -1, [int]$onlyRight = -1, [string]$stoppedSide = '') {
+    [string[]]$reasonContains = @(), [int]$onlyLeft = -1, [int]$onlyRight = -1) {
     $leftPath = Join-Path $temp 'left.json'
     $rightPath = Join-Path $temp 'right.json'
     foreach ($pair in @(@($left, $leftPath), @($right, $rightPath))) {
         $raw = if ($pair[0] -is [string]) { $pair[0] } else { ConvertTo-Json -InputObject $pair[0] -Depth 10 }
         [IO.File]::WriteAllText($pair[1], $raw)
     }
-    $marker = if ($stoppedSide) { Join-Path $temp ($stoppedSide + '.json.stopped') } else { $null }
-    if ($marker) { [IO.File]::WriteAllText($marker, '') }
     $output = & $shell -NoProfile -File $comparator $leftPath $rightPath -Json @options
     $code = $LASTEXITCODE
-    if ($marker) { Remove-Item -LiteralPath $marker }
     $result = $output | ConvertFrom-Json
     $expectedCode = if ($verdict -in @('PASS', 'PASS_WITH_ROUTE_DIFF')) { 0 } else { 1 }
     if ($result.verdict -ne $verdict -or $code -ne $expectedCode -or
@@ -109,8 +106,6 @@ try {
     Check (Trace @($a, $a, $b, $b)) (Trace @($b, $b, $a, $a)) 'PASS' -options '-Strict' -identical 4
     Check (Trace @($a, $a, $b, $b)) (Trace @($b, $b)) 'PASS_WITH_ROUTE_DIFF' -identical 2 -onlyLeft 2 -onlyRight 0
     $cut = Trace; $cut.truncated = $true
-    Check (Trace) (Trace) 'INCONCLUSIVE_TRUNCATED' -stoppedSide 'left' -reasonContains '.stopped'
-    Check (Trace) (Trace) 'INCONCLUSIVE_TRUNCATED' -stoppedSide 'right' -reasonContains '.stopped'
     Check $cut (Trace) 'INCONCLUSIVE_TRUNCATED' -reasonContains 'truncated=true'
     Check (Trace) $cut 'INCONCLUSIVE_TRUNCATED' -reasonContains 'truncated=true'
     Check $cut (Trace @((Entry '' '0x0000000000000002'))) 'INCONCLUSIVE_TRUNCATED'

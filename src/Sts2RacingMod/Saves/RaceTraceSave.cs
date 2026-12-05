@@ -28,8 +28,12 @@ public class RaceTraceEntry {
     public int act { get; set; }
     public int floor { get; set; }
     public string room { get; set; } = "";
+    [JsonRequired]
     public string purpose { get; set; } = "";
+    [JsonRequired]
     public string scope { get; set; } = "";
+    [JsonRequired]
     public string ordinals { get; set; } = "";
+    [JsonRequired]
     public string seed { get; set; } = "";
 }

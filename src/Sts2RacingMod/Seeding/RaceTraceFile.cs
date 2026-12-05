@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using MegaCrit.Sts2.Core.Logging;
 using ProjectSettings = Godot.ProjectSettings;
 using STS2RitsuLib.Utils.Persistence;
 using Sts2RacingMod.Sts2RacingMod.Saves;
@@ -11,6 +13,8 @@ namespace Sts2RacingMod.Sts2RacingMod.Seeding;
 /// <summary>每局独立文件，不注册到 ModDataStore；路径在绑定时固定，切换 profile 不会串写。</summary>
 internal sealed class RaceTraceFile {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    // 只保留未能落盘的中断记录；解绑后仍可重试，但绝不能恢复追加。
+    private static readonly Dictionary<string, RaceTraceSave> PendingTruncations = new(StringComparer.Ordinal);
     private readonly string path;
 
     public RaceTraceFile(string key) {
@@ -23,11 +27,39 @@ internal sealed class RaceTraceFile {
             $"race_trace_{key}.json", SaveScope.Profile, "CFCRacingMod"));
     }
 
-    public bool Stopped => File.Exists(path + ".stopped");
-
     public RaceTraceSave? Read() => JsonSerializer.Deserialize<RaceTraceSave>(File.ReadAllText(path));
 
+    public bool TruncationPending => PendingTruncations.ContainsKey(path);
+
     public void Write(string key, RaceTraceSave snapshot) {
+        try {
+            WriteAtomic(path, snapshot);
+            PendingTruncations.Remove(path);
+        } catch {
+            if (snapshot.truncated) PendingTruncations[path] = snapshot;
+            throw;
+        }
+    }
+
+    public static void RetryPendingTruncations() {
+        foreach (var (path, pending) in PendingTruncations.ToArray()) {
+            try {
+                RaceTraceSave? disk = JsonSerializer.Deserialize<RaceTraceSave>(File.ReadAllText(path));
+                if (!RaceTrace.IsValid(pending.startTime, pending.seed, pending.build, disk)) continue;
+                // 磁盘仍是待写快照的前缀时补齐采样；否则保留新读到的有效内容，只标记中断。
+                bool prefix = disk!.entries.Count <= pending.entries.Count && disk.entries.Zip(pending.entries)
+                    .All(pair => JsonSerializer.Serialize(pair.First) == JsonSerializer.Serialize(pair.Second));
+                RaceTraceSave snapshot = prefix ? pending : disk;
+                snapshot.truncated = true;
+                WriteAtomic(path, snapshot);
+                PendingTruncations.Remove(path);
+            } catch (Exception e) {
+                Log.Warn($"[CFCRacingMod] 轨迹中断标记重试失败（不影响游戏）：{e.Message}");
+            }
+        }
+    }
+
+    private static void WriteAtomic(string path, RaceTraceSave snapshot) {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
@@ -40,11 +72,5 @@ internal sealed class RaceTraceFile {
         } finally {
             if (File.Exists(temporary)) File.Delete(temporary);
         }
-    }
-
-    // 不改写轨迹本身。即使重新载入关闭追踪前的旧存档，也不能拼接出貌似完整的轨迹。
-    public void Stop() {
-        using FileStream marker = new(path + ".stopped", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        marker.Flush(flushToDisk: true);
     }
 }
