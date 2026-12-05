@@ -11,9 +11,8 @@
       SEED_MISMATCH  —— (scope, ordinals) 相同但 seed 不同。说明派生输入不同
                         （run seed 不同 / 游戏或 mod 版本不同 / 代码路径不同），
                         这是真正需要排查的分叉。
-      ONLY_LEFT/RIGHT—— 某个 (scope, ordinals) 只在一方出现。通常是路线不同
-                        （一方多打了一场战斗、多进了一个事件），不算歪种。
-      IDENTICAL      —— 全部配对且 seed 相同。
+      ONLY_LEFT/RIGHT—— 某个 (scope, ordinals) 只在一方出现，可能是路线或记录差异。
+      IDENTICAL      —— 已记录的条目配对且 seed 相同，不代表完整对局相同。
 
 .PARAMETER Left
     左侧轨迹文件；也可以传一个目录，此时自动取该目录下最新的两份。
@@ -66,10 +65,39 @@ function Read-Trace {
         throw "文件为空: $Path"
     }
     $trace = $raw | ConvertFrom-Json
-    if ($null -eq $trace.entries) {
-        throw "不是有效的轨迹文件（缺少 entries）: $Path"
+    if (-not $raw.TrimStart().StartsWith('{') -or
+        $trace -isnot [pscustomobject] -or $trace.entries -isnot [array] -or
+        $trace.truncated -isnot [bool]) {
+        throw "轨迹必须是对象，包含 entries 数组和 truncated 布尔值: $Path"
+    }
+    foreach ($field in @('seed', 'build')) {
+        if ($trace.$field -isnot [string] -or [string]::IsNullOrWhiteSpace($trace.$field)) {
+            throw "轨迹缺少有效的 $field : $Path"
+        }
+    }
+    if ($trace.build -match '(^|/)unknown(/|$)') {
+        throw "轨迹未能记录有效的版本信息: $Path"
+    }
+    foreach ($e in $trace.entries) {
+        if ($e -isnot [pscustomobject] -or
+            $e.purpose -isnot [string] -or [string]::IsNullOrWhiteSpace($e.purpose) -or
+            $e.scope -isnot [string] -or $e.ordinals -isnot [string] -or
+            $e.ordinals -notmatch '^(?:-?\d+(?:,-?\d+)*)?$' -or
+            $e.seed -isnot [string] -or $e.seed -notmatch '^0x[0-9a-fA-F]{16}$') {
+            throw "轨迹条目的 purpose/scope/ordinals/seed 无效: $Path"
+        }
     }
     return $trace
+}
+
+function Stop-Comparison {
+    param([string]$Verdict, [string]$Reason)
+    if ($Json) {
+        [ordered]@{ verdict = $Verdict; reason = $Reason } | ConvertTo-Json
+    } else {
+        Write-Host "$Verdict — $Reason" -ForegroundColor Red
+    }
+    exit 1
 }
 
 function Build-Map {
@@ -95,30 +123,38 @@ function Build-Map {
 }
 
 # ---- 解析输入 ----
-if (-not $Right) {
-    if (-not (Test-Path -LiteralPath $Left -PathType Container)) {
-        throw "只给了一个参数时必须传目录（自动取最新两份轨迹），或同时给两个文件。"
-    }
-    $files = Get-ChildItem -LiteralPath $Left -Filter 'race_trace_*.json' |
-        Sort-Object LastWriteTime -Descending |
-        Select-Object -First 2
-    if ($files.Count -lt 2) {
-        throw "目录里找不到两份 race_trace_*.json: $Left"
-    }
-    $leftPath = $files[0].FullName
-    $rightPath = $files[1].FullName
-} else {
-    foreach ($candidate in @($Left, $Right)) {
-        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-            throw "找不到文件: $candidate"
+try {
+    if (-not $Right) {
+        if (-not (Test-Path -LiteralPath $Left -PathType Container)) {
+            throw "只给了一个参数时必须传目录（自动取最新两份轨迹），或同时给两个文件。"
         }
+        $files = Get-ChildItem -LiteralPath $Left -Filter 'race_trace_*.json' |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 2
+        if ($files.Count -lt 2) {
+            throw "目录里找不到两份 race_trace_*.json: $Left"
+        }
+        $leftPath = $files[0].FullName
+        $rightPath = $files[1].FullName
+    } else {
+        foreach ($candidate in @($Left, $Right)) {
+            if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+                throw "找不到文件: $candidate"
+            }
+        }
+        $leftPath = (Resolve-Path -LiteralPath $Left).Path
+        $rightPath = (Resolve-Path -LiteralPath $Right).Path
     }
-    $leftPath = (Resolve-Path -LiteralPath $Left).Path
-    $rightPath = (Resolve-Path -LiteralPath $Right).Path
+
+    $leftTrace = Read-Trace -Path $leftPath
+    $rightTrace = Read-Trace -Path $rightPath
+} catch {
+    Stop-Comparison 'INVALID_TRACE' $_.Exception.Message
+}
+if ($leftTrace.seed -cne $rightTrace.seed -or $leftTrace.build -cne $rightTrace.build) {
+    Stop-Comparison 'INCOMPATIBLE_TRACE' '两份轨迹的 run seed 或 build 不同，请先统一种子和环境。'
 }
 
-$leftTrace = Read-Trace -Path $leftPath
-$rightTrace = Read-Trace -Path $rightPath
 $leftBuilt = Build-Map -Trace $leftTrace -PurposeFilter $Purpose
 $rightBuilt = Build-Map -Trace $rightTrace -PurposeFilter $Purpose
 
@@ -172,7 +208,13 @@ foreach ($p in $purposes) {
 
 $seedFail = $seedMismatch.Count -gt 0
 $onlyFail = $Strict -and (($onlyLeft.Count + $onlyRight.Count) -gt 0)
-$verdict = if ($seedFail) { 'FAIL_SEED_MISMATCH' }
+# 旧版本把 Seedline 地址裁成 256 字符加省略号，无法可靠配对这些条目。
+$clipped = @(@($leftTrace.entries) + @($rightTrace.entries) | Where-Object {
+    $_.scope.Length -eq 257 -and $_.scope.StartsWith('["') -and $_.scope.EndsWith([string][char]0x2026)
+}).Count -gt 0
+$verdict = if ($leftTrace.truncated -or $rightTrace.truncated -or $clipped) { 'INCONCLUSIVE_TRUNCATED' }
+           elseif ($same + $seedMismatch.Count -eq 0) { 'INCONCLUSIVE_NO_COMPARABLE_ENTRIES' }
+           elseif ($seedFail) { 'FAIL_SEED_MISMATCH' }
            elseif ($onlyFail) { 'FAIL_STRICT_MISSING' }
            elseif (($onlyLeft.Count + $onlyRight.Count) -gt 0) { 'PASS_WITH_ROUTE_DIFF' }
            else { 'PASS' }
@@ -237,7 +279,7 @@ if ($Json) {
 
     if ($onlyLeft.Count + $onlyRight.Count -gt 0) {
         Write-Host ''
-        Write-Host '--- 只在一方出现（通常是路线不同，正常）---' -ForegroundColor Yellow
+        Write-Host '--- 只在一方出现（可能是路线或记录差异）---' -ForegroundColor Yellow
         $groups = @{}
         foreach ($x in $onlyLeft) { $k = "L|$($x.purpose)"; if (-not $groups.ContainsKey($k)) { $groups[$k] = 0 }; $groups[$k]++ }
         foreach ($x in $onlyRight) { $k = "R|$($x.purpose)"; if (-not $groups.ContainsKey($k)) { $groups[$k] = 0 }; $groups[$k]++ }
@@ -255,21 +297,17 @@ if ($Json) {
     Write-Host ''
     Write-Host '=== 判定 ===' -ForegroundColor Cyan
     switch ($verdict) {
-        'PASS' { Write-Host '一致：两条轨迹在所有决策点上完全相同。' -ForegroundColor Green }
-        'PASS_WITH_ROUTE_DIFF' { Write-Host '一致（路线不同）：没有发现种子分叉，差异只来自路线选择。' -ForegroundColor Green }
+        'PASS' { Write-Host '一致：已记录且参与比较的条目全部配对，seed 相同；不代表完整对局相同。' -ForegroundColor Green }
+        'PASS_WITH_ROUTE_DIFF' { Write-Host '配对条目的 seed 一致；单侧条目可能来自路线或记录差异，需另行确认。' -ForegroundColor Green }
+        'INCONCLUSIVE_TRUNCATED' { Write-Host '证据不完整：条目数量或旧版 Seedline 地址已被截断，不能判定通过。' -ForegroundColor Yellow }
+        'INCONCLUSIVE_NO_COMPARABLE_ENTRIES' { Write-Host '证据不足：没有可配对的条目（包括空文件或过滤后无交集）。' -ForegroundColor Yellow }
         'FAIL_SEED_MISMATCH' { Write-Host '不一致：存在同一决策点种子不同的情况，需要排查。' -ForegroundColor Red }
         'FAIL_STRICT_MISSING' { Write-Host '严格模式失败：存在只在一方出现的条目。' -ForegroundColor Red }
-    }
-    if ($leftTrace.seed -ne $rightTrace.seed) {
-        Write-Host '提示: 两份文件的 run seed 不同，比对结果没有意义（不是同种子开局）。' -ForegroundColor Red
-    }
-    if ($leftTrace.build -ne $rightTrace.build) {
-        Write-Host '提示: 两份文件的 build 不同（游戏或 mod 版本不一致），先统一环境再比。' -ForegroundColor Red
     }
     Write-Host ''
 }
 
-if ($seedFail -or $onlyFail) {
+if ($verdict -notin @('PASS', 'PASS_WITH_ROUTE_DIFF')) {
     exit 1
 }
 exit 0

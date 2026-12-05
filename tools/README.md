@@ -87,18 +87,26 @@ race_trace_<开局时间戳>.json
 | 退出码 | 含义 |
 |---|---|
 | `0` | 通过（`PASS` 或 `PASS_WITH_ROUTE_DIFF`） |
-| `1` | 失败（`FAIL_SEED_MISMATCH`，或 `-Strict` 下的 `FAIL_STRICT_MISSING`） |
+| `1` | 不通过，包括输入无效、不可比、证据不足或条目不一致 |
 
 ## 四、输出怎么读
 
-脚本给出四种判定：
+脚本给出以下判定：
 
 | 判定 | 含义 | 处置 |
 |---|---|---|
-| `PASS` | 所有同名 purpose 的 `(scope, ordinals)` 全部配对，且 `seed` 一致 | 两人随机序列完全一致 |
-| `PASS_WITH_ROUTE_DIFF` | 没有 seed 分叉，但有条目只在一方出现 | 路线不同（一方多打了一场、多进了一个事件），**正常** |
+| `PASS` | 参与比较的已记录条目全部配对，且 `seed` 一致 | 仅说明这些记录一致，不证明完整对局相同 |
+| `PASS_WITH_ROUTE_DIFF` | 至少有一条配对记录，配对条目的 seed 一致，但有单侧条目 | 另行确认是路线还是记录差异 |
 | `FAIL_SEED_MISMATCH` | `(scope, ordinals)` 相同，但 `seed` 不同 | **需要排查**，见下 |
 | `FAIL_STRICT_MISSING` | 只在 `-Strict` 下出现，等价于把"只在一方"当失败 | 你主动要求的严格口径 |
+| `INVALID_TRACE` | JSON、必需元数据或条目字段无效 | 查看 `reason`，重新获取有效轨迹 |
+| `INCOMPATIBLE_TRACE` | 文件头的 run seed 或 build 不同 | 统一种子和环境后再比较 |
+| `INCONCLUSIVE_TRUNCATED` | `truncated=true`，或含旧版裁短的 Seedline 地址 | 证据不完整，不能判定通过 |
+| `INCONCLUSIVE_NO_COMPARABLE_ENTRIES` | 没有可配对条目，包括空轨迹或 purpose 过滤后无交集 | 获取有交集的记录后再比较 |
+
+输入无效或不可比时，JSON 只输出 `verdict` 和 `reason`。截断判定优先于条目差异，
+但仍输出已记录的差异供排查。`-Purpose` 不会绕过整份文件的元数据和完整性检查。
+Seedline 的部分高频用途只保留样本，即使 `truncated=false` 也不代表记录了完整对局。
 
 典型输出：
 
@@ -131,10 +139,10 @@ seed 不一致   : 1
 
 | 现象 | 是不是问题 |
 |---|---|
-| 两份文件条目数不同 | 不是。路线不同，走过的决策点数量就不同 |
+| 两份文件条目数不同 | 可能是路线差异，也可能是记录不完整，需核实 |
 | `floor` 不同 | 不是。脚本不比较 `floor`，它只用来人工定位 |
-| 某个 purpose 只在一方出现 | 通常不是。这是路线差异；要判死请用 `-Strict` |
-| `card.event` 只有一方有 | 不是。一方进了问号房、另一方没进 |
+| 某个 purpose 只在一方出现 | 可能是路线或记录差异，需核实；要求所有条目配对请用 `-Strict` |
+| `card.event` 只有一方有 | 可能只有一方进了事件，也可能是记录不完整，需核实 |
 | `card.reward` 的 `ordinals` 是 0/1/2… | 正常。这是"同一房间内第几组奖励"（转经轮这类额外掉牌会占一个序号） |
 | 两人都拿了同一遗物，但 `ordinals` 序列不同 | 不是。遗物带来的额外掉牌次数不同，序号自然不同 |
 
@@ -147,7 +155,7 @@ seed 不一致   : 1
    ```powershell
    .\tools\compare-race-trace.ps1 选手A.json 选手B.json -Json > result.json
    ```
-3. `verdict` 为 `PASS` / `PASS_WITH_ROUTE_DIFF` 即通过；
+3. `verdict` 为 `PASS` / `PASS_WITH_ROUTE_DIFF` 表示参与配对的记录一致，单侧条目需另行确认；
    `FAIL_SEED_MISMATCH` 时把 `seedMismatch` 列表贴进申诉记录，里面已经是精确到
    `purpose + scope + ordinals` 的定位信息。
 
