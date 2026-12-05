@@ -26,27 +26,31 @@ mod 会在每局游戏里把每个关键随机派生点记下来（`purpose` + `
 
 ## 二、轨迹文件在哪
 
-每局结束（或每进一个房间）会写一个：
+启用记录的单人局在开局、保存、结束和离开时写入同一个文件：
 
 ```
-race_trace_<开局时间戳>.json
+race_trace_<开局时间戳>_<GUID>.json
 ```
 
 它和 `race_mod_sl_save.json` 在同一个 profile 目录。不确定位置时，直接在资源管理器里
 搜 `race_trace_*.json`，或者看游戏日志里的这一行：
 
 ```
-[CFCRacingMod] 随机轨迹已写入 race_trace_20260101_120000_123.json
+[CFCRacingMod] 随机轨迹已写入 race_trace_20260101_120000_123_0123456789abcdef0123456789abcdef.json
 ```
+
+读档使用存档里的轨迹标识，重新从磁盘校验 key、种子、版本、连续序号和 20000 条上限后才继续记录。缺失或无效的文件不会被创建、覆盖或改名。多人和回放不记录。
+
+开局关闭记录不会生成文件，中途开启只对下一局生效。中途关闭会保留前缀并停止本局记录。关闭状态下读档也会停止本局记录，但不改写已有 JSON，而是在旁边留下同名的 `.json.stopped` 标记。即使载入关闭前的旧存档，也不能继续拼接。交付轨迹时请一并保留该标记；比对脚本会将它判为 `INCONCLUSIVE_TRUNCATED`。轨迹直接保存到本机 profile 目录，不注册为 RitsuLib 的云同步槽。
 
 文件结构（供排查用）：
 
 ```jsonc
 {
   "seed": "ABCDEF",              // run 种子
-  "startTime": "20260101_120000_123",
+  "startTime": "20260101_120000_123_0123456789abcdef0123456789abcdef",
   "build": "<游戏程序集SHA256>/<mod版本>",
-  "truncated": false,            // true 表示超过 20000 条被截断（正常一局几百条）
+  "truncated": false,            // true 表示超过 20000 条或中途关闭记录，只有不完整前缀
   "entries": [
     {
       "seq": 0,
@@ -151,7 +155,7 @@ seed 不一致   : 1
 
 建议的赛后流程：
 
-1. 两名选手各自把 profile 目录里的 `race_trace_*.json` 交上来（文件名含开局时间，不会撞）。
+1. 两名选手各自把 profile 目录里的 `race_trace_*.json` 交上来（文件名含开局时间和 GUID，不会因同种子而共用）。
 2. 组织者跑：
    ```powershell
    .\tools\compare-race-trace.ps1 选手A.json 选手B.json -Json > result.json
