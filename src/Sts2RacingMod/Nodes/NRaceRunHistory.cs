@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using Sts2RacingMod.Sts2RacingMod.Patches;
 using Sts2RacingMod.Sts2RacingMod.Saves;
+using STS2RitsuLib.Utils.Persistence;
 
 namespace Sts2RacingMod.Sts2RacingMod.Nodes;
 
@@ -429,18 +430,18 @@ public partial class NRaceRunHistory : Control {
     }
 
     /// <summary>
-    /// 在 user:// 下按前缀查找并删除文件；<paramref name="names"/> 为 null 时删除全部匹配项。
-    /// 只匹配本 mod 生成的文件名前缀，避免误删。
+    /// 只在当前档案的本 mod 数据目录内删除匹配文件；<paramref name="names"/> 为 null 时删除全部匹配项。
     /// </summary>
     private static int DeleteFiles(string prefix, HashSet<string>? names) {
         int deleted = 0;
         try {
-            string root = ProjectSettings.GlobalizePath("user://");
+            string root = ProjectSettings.GlobalizePath(ProfileManager.GetBasePath(
+                SaveScope.Profile, ProfileManager.Instance.CurrentProfileId, "CFCRacingMod"));
             if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) {
                 Log.Warn($"[CFCRacingMod] 存档目录不存在，跳过文件清理: {root}");
                 return 0;
             }
-            foreach (string path in Directory.EnumerateFiles(root, prefix + "*.json", SearchOption.AllDirectories)) {
+            foreach (string path in Directory.EnumerateFiles(root, prefix + "*.json", SearchOption.TopDirectoryOnly)) {
                 if (names != null && !names.Contains(GetRunNameFromFile(Path.GetFileName(path), prefix))) {
                     continue;
                 }
