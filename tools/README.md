@@ -104,8 +104,10 @@ race_trace_<开局时间戳>.json
 | `INCONCLUSIVE_TRUNCATED` | `truncated=true`，或含旧版裁短的 Seedline 地址 | 证据不完整，不能判定通过 |
 | `INCONCLUSIVE_NO_COMPARABLE_ENTRIES` | 没有可配对条目，包括空轨迹或 purpose 过滤后无交集 | 获取有交集的记录后再比较 |
 
-输入无效或不可比时，JSON 只输出 `verdict` 和 `reason`。截断判定优先于条目差异，
-但仍输出已记录的差异供排查。`-Purpose` 不会绕过整份文件的元数据和完整性检查。
+输入无效或不可比时，JSON 只输出 `verdict` 和 `reason`，不可比时列出不同的字段及双方值。
+截断判定优先于条目差异，`reason` 说明是条目数量还是旧版地址截断，仍输出已记录的差异供排查。
+配对和 `-Purpose` 过滤区分大小写；重复键按该键在各自文件中的出现顺序配对。
+`-Purpose` 不会绕过整份文件的元数据和完整性检查。
 Seedline 的部分高频用途只保留样本，即使 `truncated=false` 也不代表记录了完整对局。
 
 典型输出：
@@ -125,15 +127,14 @@ seed 不一致   : 1
 读法：第 2 场普通战斗（`Monster|1`）的**第 1 组**卡牌奖励（`ordinals=0`）种子就不同了。
 `scope=Monster|1` 里的 1 是「第几场普通战斗」（战斗结束后计数器 +1），与楼层、路线无关。
 
-### `SEED_MISMATCH` 的排查顺序
+### 不通过时的排查顺序
 
-1. **看文件头**：`seed` 不同 → 不是同种子开局，比对无意义。
-2. **看文件头**：`build` 不同 → 游戏版本或 mod 版本不一致，先统一环境。
-3. **看第一个分叉点的 purpose**：
+1. **`INCOMPATIBLE_TRACE`**：按 `reason` 中的双方值检查 run seed 和 build，先统一种子和环境。
+2. **`INCONCLUSIVE_TRUNCATED`**：按 `reason` 区分条目上限和旧版地址截断，重新获取完整记录。
+3. **`FAIL_SEED_MISMATCH`**：文件头一致不代表所有环境都相同，结合 mod 列表和第一个分叉点的 purpose 排查：
    - `card.reward` / `card.event` / `relic.rarity` / `potion.*` → 奖励生成路径。
    - `combat.*`（`Shuffle`、`MonsterAi`、`CombatTargets`…）→ 战斗作用域或战斗内通道。
    - `encounter.monsters` → 遭遇战怪物构成。
-4. **`truncated=true`** → 单局超过 20000 条，属异常（正常几百条），先查是不是有死循环/异常局。
 
 ## 五、常见误判
 

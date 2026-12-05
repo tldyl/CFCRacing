@@ -8,9 +8,8 @@
     配对比较 seed，用来回答一个问题：两名选手在同一决策点上，随机序列是否真的相同。
 
     判定口径：
-      SEED_MISMATCH  —— (scope, ordinals) 相同但 seed 不同。说明派生输入不同
-                        （run seed 不同 / 游戏或 mod 版本不同 / 代码路径不同），
-                        这是真正需要排查的分叉。
+      SEED_MISMATCH  —— 文件头的 run seed/build 一致且轨迹未截断，但配对条目的
+                        seed 不同，需要排查随机派生路径或未记录的环境差异。
       ONLY_LEFT/RIGHT—— 某个 (scope, ordinals) 只在一方出现，可能是路线或记录差异。
       IDENTICAL      —— 已记录的条目配对且 seed 相同，不代表完整对局相同。
 
@@ -82,8 +81,8 @@ function Read-Trace {
         if ($e -isnot [pscustomobject] -or
             $e.purpose -isnot [string] -or [string]::IsNullOrWhiteSpace($e.purpose) -or
             $e.scope -isnot [string] -or $e.ordinals -isnot [string] -or
-            $e.ordinals -notmatch '^(?:-?\d+(?:,-?\d+)*)?$' -or
-            $e.seed -isnot [string] -or $e.seed -notmatch '^0x[0-9a-fA-F]{16}$') {
+            $e.ordinals -notmatch '\A(?:-?[0-9]+(?:,-?[0-9]+)*)?\z' -or
+            $e.seed -isnot [string] -or $e.seed -notmatch '\A0x[0-9a-fA-F]{16}\z') {
             throw "轨迹条目的 purpose/scope/ordinals/seed 无效: $Path"
         }
     }
@@ -102,20 +101,24 @@ function Stop-Comparison {
 
 function Build-Map {
     param($Trace, [string]$PurposeFilter)
-    $map = @{}
+    $map = [hashtable]::new([StringComparer]::Ordinal)
+    $counts = [hashtable]::new([StringComparer]::Ordinal)
     $duplicates = 0
     foreach ($e in $Trace.entries) {
-        if ($PurposeFilter -and $e.purpose -ne $PurposeFilter) {
+        if ($PurposeFilter -and -not [string]::Equals($e.purpose, $PurposeFilter, [StringComparison]::Ordinal)) {
             continue
         }
         if (-not $map.ContainsKey($e.purpose)) {
-            $map[$e.purpose] = @{}
+            $map[$e.purpose] = [hashtable]::new([StringComparer]::Ordinal)
+            $counts[$e.purpose] = [hashtable]::new([StringComparer]::Ordinal)
         }
         $bucket = $map[$e.purpose]
         $key = "$($e.scope)#$($e.ordinals)"
-        if ($bucket.ContainsKey($key)) {
+        $occurrence = $counts[$e.purpose][$key]
+        $counts[$e.purpose][$key] = 1 + $occurrence
+        if ($occurrence -gt 0) {
             $duplicates++
-            $key = "$key~$duplicates"
+            $key = "$key~$occurrence"
         }
         $bucket[$key] = $e
     }
@@ -128,7 +131,7 @@ try {
         if (-not (Test-Path -LiteralPath $Left -PathType Container)) {
             throw "只给了一个参数时必须传目录（自动取最新两份轨迹），或同时给两个文件。"
         }
-        $files = Get-ChildItem -LiteralPath $Left -Filter 'race_trace_*.json' |
+        $files = Get-ChildItem -LiteralPath $Left -File -Filter 'race_trace_*.json' |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 2
         if ($files.Count -lt 2) {
@@ -151,8 +154,13 @@ try {
 } catch {
     Stop-Comparison 'INVALID_TRACE' $_.Exception.Message
 }
-if ($leftTrace.seed -cne $rightTrace.seed -or $leftTrace.build -cne $rightTrace.build) {
-    Stop-Comparison 'INCOMPATIBLE_TRACE' '两份轨迹的 run seed 或 build 不同，请先统一种子和环境。'
+$differences = @(foreach ($field in @('seed', 'build')) {
+    if ($leftTrace.$field -cne $rightTrace.$field) {
+        "$field 不同（左='$($leftTrace.$field)'，右='$($rightTrace.$field)'）"
+    }
+})
+if ($differences.Count -gt 0) {
+    Stop-Comparison 'INCOMPATIBLE_TRACE' ($differences -join '；')
 }
 
 $leftBuilt = Build-Map -Trace $leftTrace -PurposeFilter $Purpose
@@ -164,8 +172,9 @@ $seedMismatch = New-Object System.Collections.Generic.List[object]
 $onlyLeft = New-Object System.Collections.Generic.List[object]
 $onlyRight = New-Object System.Collections.Generic.List[object]
 
-$purposes = @(@($leftBuilt.Map.Keys) + @($rightBuilt.Map.Keys) | Sort-Object -Unique)
-foreach ($p in $purposes) {
+$purposes = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($p in @($leftBuilt.Map.Keys) + @($rightBuilt.Map.Keys)) { $null = $purposes.Add($p) }
+foreach ($p in ($purposes | Sort-Object -CaseSensitive)) {
     $lb = $leftBuilt.Map[$p]
     $rb = $rightBuilt.Map[$p]
 
@@ -212,7 +221,12 @@ $onlyFail = $Strict -and (($onlyLeft.Count + $onlyRight.Count) -gt 0)
 $clipped = @(@($leftTrace.entries) + @($rightTrace.entries) | Where-Object {
     $_.scope.Length -eq 257 -and $_.scope.StartsWith('["') -and $_.scope.EndsWith([string][char]0x2026)
 }).Count -gt 0
-$verdict = if ($leftTrace.truncated -or $rightTrace.truncated -or $clipped) { 'INCONCLUSIVE_TRUNCATED' }
+$incompleteReasons = @(
+    if ($leftTrace.truncated) { '左侧条目数量已截断（truncated=true）' }
+    if ($rightTrace.truncated) { '右侧条目数量已截断（truncated=true）' }
+    if ($clipped) { '含旧版裁短的 Seedline 地址，无法可靠配对' }
+)
+$verdict = if ($incompleteReasons.Count -gt 0) { 'INCONCLUSIVE_TRUNCATED' }
            elseif ($same + $seedMismatch.Count -eq 0) { 'INCONCLUSIVE_NO_COMPARABLE_ENTRIES' }
            elseif ($seedFail) { 'FAIL_SEED_MISMATCH' }
            elseif ($onlyFail) { 'FAIL_STRICT_MISSING' }
@@ -243,6 +257,7 @@ if ($Json) {
         onlyLeft     = @($onlyLeft | ForEach-Object { "$($_.purpose)@$($_.key)" })
         onlyRight    = @($onlyRight | ForEach-Object { "$($_.purpose)@$($_.key)" })
     }
+    if ($incompleteReasons.Count -gt 0) { $result['reason'] = $incompleteReasons -join '；' }
     $result | ConvertTo-Json -Depth 6
 } else {
     Write-Host ''
@@ -280,7 +295,7 @@ if ($Json) {
     if ($onlyLeft.Count + $onlyRight.Count -gt 0) {
         Write-Host ''
         Write-Host '--- 只在一方出现（可能是路线或记录差异）---' -ForegroundColor Yellow
-        $groups = @{}
+        $groups = [hashtable]::new([StringComparer]::Ordinal)
         foreach ($x in $onlyLeft) { $k = "L|$($x.purpose)"; if (-not $groups.ContainsKey($k)) { $groups[$k] = 0 }; $groups[$k]++ }
         foreach ($x in $onlyRight) { $k = "R|$($x.purpose)"; if (-not $groups.ContainsKey($k)) { $groups[$k] = 0 }; $groups[$k]++ }
         foreach ($k in ($groups.Keys | Sort-Object)) {
@@ -299,7 +314,7 @@ if ($Json) {
     switch ($verdict) {
         'PASS' { Write-Host '一致：已记录且参与比较的条目全部配对，seed 相同；不代表完整对局相同。' -ForegroundColor Green }
         'PASS_WITH_ROUTE_DIFF' { Write-Host '配对条目的 seed 一致；单侧条目可能来自路线或记录差异，需另行确认。' -ForegroundColor Green }
-        'INCONCLUSIVE_TRUNCATED' { Write-Host '证据不完整：条目数量或旧版 Seedline 地址已被截断，不能判定通过。' -ForegroundColor Yellow }
+        'INCONCLUSIVE_TRUNCATED' { Write-Host ('证据不完整：' + ($incompleteReasons -join '；')) -ForegroundColor Yellow }
         'INCONCLUSIVE_NO_COMPARABLE_ENTRIES' { Write-Host '证据不足：没有可配对的条目（包括空文件或过滤后无交集）。' -ForegroundColor Yellow }
         'FAIL_SEED_MISMATCH' { Write-Host '不一致：存在同一决策点种子不同的情况，需要排查。' -ForegroundColor Red }
         'FAIL_STRICT_MISSING' { Write-Host '严格模式失败：存在只在一方出现的条目。' -ForegroundColor Red }
