@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Sts2RacingMod/Seeding/RaceTrace.cs" Link="RaceTrace.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Saves/RaceTraceSave.cs" Link="RaceTraceSave.cs" />
+  </ItemGroup>
+</Project>
