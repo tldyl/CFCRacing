@@ -26,8 +26,6 @@ public static class SeedlineTrace {
     private const string AddressRandomTypeName = "Seedline.AddressRandom";
     /// <summary>非白名单 purpose 的每局记录上限（只留"有这件事"的证据，不刷爆存档）。</summary>
     private const int PerPurposeLimit = 50;
-    /// <summary>scope 字段截断长度，避免 poolIds 之类的长串把存档撑大。</summary>
-    private const int ScopeLimit = 256;
 
     /// <summary>决策层 purpose：跨路线可比对的点，全记。</summary>
     private static readonly HashSet<string> DecisionPurposes = new(StringComparer.Ordinal) {
@@ -216,8 +214,4 @@ public static class SeedlineTrace {
         }
     }
 
-    /// <summary>截断 scope，避免长串把存档撑大。</summary>
-    internal static string ClampScope(string key) {
-        return key.Length <= ScopeLimit ? key : key[..ScopeLimit] + "…";
-    }
 }
