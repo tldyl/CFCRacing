@@ -7,7 +7,14 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Sts2RacingMod/CFCRacingMod.Trace.cs" Link="CFCRacingMod.Trace.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Seeding/RaceTraceFile.cs" Link="RaceTraceFile.cs" />
     <Compile Include="../../src/Sts2RacingMod/Seeding/RaceTrace.cs" Link="RaceTrace.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Seeding/SeedlineTrace.cs" Link="SeedlineTrace.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Patches/RaceTraceLifecyclePatch.cs" Link="RaceTraceLifecyclePatch.cs" />
     <Compile Include="../../src/Sts2RacingMod/Saves/RaceTraceSave.cs" Link="RaceTraceSave.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Saves/RaceRunSave.cs" Link="RaceRunSave.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Saves/RaceConfigSave.cs" Link="RaceConfigSave.cs" />
+    <Compile Include="../../src/Sts2RacingMod/Saves/RaceEnvironment.cs" Link="RaceEnvironment.cs" />
   </ItemGroup>
 </Project>

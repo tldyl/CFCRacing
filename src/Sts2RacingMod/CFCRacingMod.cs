@@ -22,7 +22,7 @@ using STS2RitsuLib.Utils.Persistence;
 namespace Sts2RacingMod.Sts2RacingMod;
 
 [ModInitializer(nameof(initialize))]
-public class CFCRacingMod {
+public partial class CFCRacingMod {
     public static RunSavedData<RaceRunSave> RunSave;
     public static ModDataStore SLSave;
     public static ModDataStore ConfigSave;
@@ -41,9 +41,6 @@ public class CFCRacingMod {
     public const string BoundedStatRunSaveKey = "BoundedStatRunSave";
     public const string CurrentStatRunSaveKey = "CurrentStatRunSave";
     public const string RaceRunHistoryPrefix = "RaceRunHistory";
-    /// <summary>随机轨迹文件的 key / 文件名前缀（按局 StartTime 区分）。</summary>
-    public const string TraceSavePrefix = "RaceTrace";
-
     /// <summary>遗物稀有度序列每次补充的项数。</summary>
     public const int RelicRarityBatchSize = 400;
     
@@ -153,8 +150,8 @@ public class CFCRacingMod {
                                 ConfigSaveKey,
                                 SaveScope.Global,
                                 s => s.enableRngTrace,
-                                (s, value) => s.enableRngTrace = value),
-                            ModSettingsText.Literal("每局把关键随机派生点写入 race_trace_<开局时间>.json，赛后可直接比对两名选手在哪一点分叉。")
+                                SetTraceEnabled),
+                            ModSettingsText.Literal("每局把关键随机派生点写入 race_trace_<开局时间戳>_<GUID>.json，赛后可直接比对两名选手在哪一点分叉。关闭后本局停止记录，再开启从下一局生效。")
                             )
                         .AddToggle(
                             "unlock_all_content",
@@ -194,36 +191,14 @@ public class CFCRacingMod {
                         );
                 });
         });
+        InitializeTraceLifecycle();
         RitsuLibFramework.SubscribeLifecycle<RunStartedEvent>(evt => {
             Log.Info("Run started, filling relic rarity list...");
             // Seedline 可能在本 mod 之后加载，开新局时再判定一次随机控制归属并补挂观测。
             Determinism.Refresh();
             SeedlineTrace.ResetCounters();
             SeedlineTrace.TryAttach(harmony);
-            // RunStartedEvent 上拿不到 SerializableRun.StartTime，用当前时间做本局轨迹的唯一 key。
-            string traceKey = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
-            using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
-                ConfigSave.Register(
-                    key: TraceSavePrefix + traceKey,
-                    fileName: $"race_trace_{traceKey}.json",
-                    scope: SaveScope.Profile,
-                    defaultFactory: () => new RaceTraceSave(),
-                    autoCreateIfMissing: true
-                );
-            }
-            RaceTrace.Writer = (key, snapshot) => {
-                string storeKey = TraceSavePrefix + key;
-                ConfigSave.Modify<RaceTraceSave>(storeKey, save => {
-                    save.seed = snapshot.seed;
-                    save.startTime = snapshot.startTime;
-                    save.truncated = snapshot.truncated;
-                    save.build = $"{EnvironmentSnapshot.GameBuild}/{EnvironmentSnapshot.ModVersion}";
-                    save.entries = snapshot.entries;
-                });
-                ConfigSave.Save(storeKey);
-            };
-            RaceTrace.Begin(traceKey, evt.RunState.Rng.StringSeed,
-                ConfigSave.Get<RaceConfigSave>(ConfigSaveKey).enableRngTrace);
+            StartTrace(evt);
             // 先开放内容再拍环境快照，这样快照里的解锁摘要反映的是「本局实际可用内容」。
             UnlockContentPatch.Grant(evt.RunState);
             // 初始遗物要记成「已取走」，否则遗物袋还会把它们抽出来。
@@ -237,8 +212,7 @@ public class CFCRacingMod {
         });
         RitsuLibFramework.SubscribeLifecycle<RunEndedEvent>(evt => {
             // 收局先把随机轨迹落到 profile 文件，再做统计归档。
-            RaceTrace.Flush();
-            Log.Info($"[CFCRacingMod] 随机轨迹已写入 race_trace_{RaceTrace.CurrentKey}.json");
+            FinishTrace();
             RaceStatSave currentRunStatSave = ConfigSave.Get<RaceStatSave>(CurrentStatRunSaveKey);
             using (RitsuLibFramework.BeginModDataRegistration("CFCRacingMod")) {
                 ConfigSave.Register(

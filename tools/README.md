@@ -26,27 +26,33 @@ mod 会在每局游戏里把每个关键随机派生点记下来（`purpose` + `
 
 ## 二、轨迹文件在哪
 
-每局结束（或每进一个房间）会写一个：
+启用记录的单人局在开局、保存、结束和离开时写入同一个文件：
 
 ```
-race_trace_<开局时间戳>.json
+race_trace_<开局时间戳>_<GUID>.json
 ```
 
 它和 `race_mod_sl_save.json` 在同一个 profile 目录。不确定位置时，直接在资源管理器里
 搜 `race_trace_*.json`，或者看游戏日志里的这一行：
 
 ```
-[CFCRacingMod] 随机轨迹已写入 race_trace_20260101_120000_123.json
+[CFCRacingMod] 随机轨迹已写入 race_trace_20260101_120000_123_0123456789abcdef0123456789abcdef.json
 ```
+
+读档使用存档里的轨迹标识，重新从磁盘校验 key、种子、版本、连续序号和 20000 条上限后才继续记录。缺失或无效的文件不会被创建、覆盖或改名。多人和回放不记录。
+
+开局关闭记录不会生成文件，中途开启只对下一局生效。中途关闭或关闭状态下读档，会把已验证的轨迹 JSON 标为 `truncated: true`，保留已有前缀并停止追加。即使载入关闭前的旧存档，也不能继续拼接。只交付 JSON 文件就能保留不完整标记，比对脚本会将它判为 `INCONCLUSIVE_TRUNCATED`。对局结束时立即解绑，结算界面修改设置不会改动已完成的轨迹。轨迹直接保存到本机 profile 目录，不注册为 RitsuLib 的云同步槽。
+
+中断标记写入失败会记录警告，并在后续保存、离开或读档时重试。等待重试期间不能继续追加该轨迹。若写入成功前关闭进程，中断标记可能尚未落盘。
 
 文件结构（供排查用）：
 
 ```jsonc
 {
   "seed": "ABCDEF",              // run 种子
-  "startTime": "20260101_120000_123",
+  "startTime": "20260101_120000_123_0123456789abcdef0123456789abcdef",
   "build": "<游戏程序集SHA256>/<mod版本>",
-  "truncated": false,            // true 表示超过 20000 条被截断（正常一局几百条）
+  "truncated": false,            // true 表示超过 20000 条或中途关闭记录，只有不完整前缀
   "entries": [
     {
       "seq": 0,
@@ -105,7 +111,7 @@ race_trace_<开局时间戳>.json
 | `INCONCLUSIVE_NO_COMPARABLE_ENTRIES` | 没有可配对条目，包括空轨迹或 purpose 过滤后无交集 | 获取有交集的记录后再比较 |
 
 输入无效或不可比时，JSON 只输出 `verdict` 和 `reason`，不可比时列出不同的字段及双方值。
-截断判定优先于条目差异，`reason` 说明是条目数量还是旧版地址截断，仍输出已记录的差异供排查。
+截断判定优先于条目差异，`reason` 说明是轨迹不完整还是旧版地址截断，仍输出已记录的差异供排查。
 配对和 `-Purpose` 过滤区分大小写；重复键按该键在各自文件中的出现顺序配对。
 `-Purpose` 不会绕过整份文件的元数据和完整性检查。
 Seedline 的部分高频用途只保留样本，即使 `truncated=false` 也不代表记录了完整对局。
@@ -130,7 +136,7 @@ seed 不一致   : 1
 ### 不通过时的排查顺序
 
 1. **`INCOMPATIBLE_TRACE`**：按 `reason` 中的双方值检查 run seed 和 build，先统一种子和环境。
-2. **`INCONCLUSIVE_TRUNCATED`**：按 `reason` 区分条目上限和旧版地址截断，重新获取完整记录。
+2. **`INCONCLUSIVE_TRUNCATED`**：条目达到上限、记录中途关闭，或含旧版裁短地址，需要重新获取完整记录。
 3. **`FAIL_SEED_MISMATCH`**：文件头一致不代表所有环境都相同，结合 mod 列表和第一个分叉点的 purpose 排查：
    - `card.reward` / `card.event` / `relic.rarity` / `potion.*` → 奖励生成路径。
    - `combat.*`（`Shuffle`、`MonsterAi`、`CombatTargets`…）→ 战斗作用域或战斗内通道。
@@ -151,7 +157,7 @@ seed 不一致   : 1
 
 建议的赛后流程：
 
-1. 两名选手各自把 profile 目录里的 `race_trace_*.json` 交上来（文件名含开局时间，不会撞）。
+1. 两名选手各自把 profile 目录里的 `race_trace_*.json` 交上来（文件名含开局时间和 GUID，不会因同种子而共用）。
 2. 组织者跑：
    ```powershell
    .\tools\compare-race-trace.ps1 选手A.json 选手B.json -Json > result.json
