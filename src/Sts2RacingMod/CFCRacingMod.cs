@@ -178,17 +178,6 @@ public class CFCRacingMod {
                                 (s, value) => s.deterministicRelics = value),
                             ModSettingsText.Literal("开启后遗物的稀有度与身份按「战斗奖励/宝箱/商店/事件」分别排队，不同路线的第 N 个宝箱会拿到同一件。关闭则退回原版遗物袋。")
                             )
-                        .AddToggle(
-                            "delegate_determinism",
-                            ModSettingsText.Literal("随机控制交给 Seedline"),
-                            new ModSettingsValueBinding<RaceConfigSave, bool>(
-                                "CFCRacingMod",
-                                ConfigSaveKey,
-                                SaveScope.Global,
-                                s => s.delegateDeterminismToSeedline,
-                                (s, value) => s.delegateDeterminismToSeedline = value),
-                            ModSettingsText.Literal("检测到 Seedline 时自动生效（两套重播种不能同时介入）。届时本 mod 只保留赛事侧与随机轨迹观测，随机数一致性由 Seedline 负责。")
-                            )
                         .AddButton(
                             "sync_confirm_and_end_turn_hotkey",
                             ModSettingsText.Literal("同步快捷键"),
