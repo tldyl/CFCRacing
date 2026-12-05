@@ -16,9 +16,4 @@ public class RaceConfigSave {
     /// 关闭后退回原版 RelicGrabBag + 预生成稀有度序列。
     /// </summary>
     public bool deterministicRelics { get; set; } = true;
-    /// <summary>
-    /// 把整套随机控制交给 Seedline 托管（赛事侧与轨迹观测仍由本 mod 负责）。
-    /// 检测到 Seedline 已加载时会强制生效，避免两套重播种同时介入。
-    /// </summary>
-    public bool delegateDeterminismToSeedline { get; set; }
 }
