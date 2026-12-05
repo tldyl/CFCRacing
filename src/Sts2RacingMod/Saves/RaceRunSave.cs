@@ -3,6 +3,8 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 namespace Sts2RacingMod.Sts2RacingMod.Saves;
 
 public class RaceRunSave {
+    // 本局独立轨迹文件的标识；不随房间读档回退，不能用种子猜测另一局的文件。
+    public string traceKey { get; set; } = "";
     public int monsterKilled {get; set;}
     public int eliteKilled {get; set;}
     public int bossKilled {get; set;}

@@ -144,12 +144,24 @@ public static class SeedlineTrace {
         PurposeCounts.Clear();
     }
 
+    /// <summary>恢复本局已经用掉的采样额度，读档不能重新获得每 purpose 的 50 条额度。</summary>
+    public static void RestoreCounters() {
+        ResetCounters();
+        foreach (var entry in RaceTrace.Snapshot) {
+            if (!DecisionPurposes.Contains(entry.purpose) &&
+                TryGetPurpose(entry.scope, out string purpose) && purpose == entry.purpose) {
+                PurposeCounts.TryGetValue(purpose, out int count);
+                PurposeCounts[purpose] = count + 1;
+            }
+        }
+    }
+
     /// <summary>
     /// <c>AddressRandom.Sample</c> 的 Postfix。
     /// 用 <c>__args</c> 取参数，避免编译期引用 Seedline 的 internal 类型。
     /// </summary>
     private static void Postfix(object[] __args, ulong __result) {
-        if (__args is not {Length: >= 3} || __args[1] is not { } address) {
+        if (!RaceTrace.IsRecording || __args is not {Length: >= 3} || __args[1] is not { } address) {
             return;
         }
         long attempt = __args[2] is long value ? value : 0L;
