@@ -12,6 +12,7 @@
     <PathMap>$(AppOutputBase)=.\</PathMap>
     <RootNamespace>Sts2RacingMod</RootNamespace>
     <DefineConstants>$(DefineConstants);STS2_AT_LEAST_0_113_0</DefineConstants>
+    <AssemblyVersion>1.2.1.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
